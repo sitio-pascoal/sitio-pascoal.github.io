@@ -172,6 +172,58 @@ footer .col b{color:var(--orange);font-weight:600}
 .allgrid .g{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px;margin-top:16px}
 .allgrid img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:12px;cursor:zoom-in;display:block}
 .allgrid .top{display:flex;justify-content:space-between;align-items:center}
+
+/* agenda / calendário de datas */
+:root{--amber:#d99a1c;--amber-soft:#fbf1dc;--busy:#e9edf0;--busy-ink:#a3adb5}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--amber:#f0b847;--amber-soft:#3a2f17;--busy:#252d33;--busy-ink:#66727b}}
+:root[data-theme="dark"]{--amber:#f0b847;--amber-soft:#3a2f17;--busy:#252d33;--busy-ink:#66727b}
+#agenda .ag-head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap}
+#agenda .ag-head p{margin:4px 0 0;font-size:.85rem;color:var(--muted)}
+.ag-modes{display:flex;gap:8px}
+.ag-modes button{border:1.5px solid var(--line);background:var(--surface);color:var(--fg);border-radius:999px;padding:7px 14px;font:500 .8rem var(--font);cursor:pointer}
+.ag-modes button.on{border-color:var(--orange);color:var(--orange)}
+.ag{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:28px;margin-top:20px;align-items:start}
+@media (max-width:860px){.ag{grid-template-columns:minmax(0,1fr)}}
+.ag-cal{position:relative}
+.ag-nav{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.ag-nav button{width:36px;height:36px;border-radius:50%;border:1.5px solid var(--line);background:var(--surface);color:var(--fg);font-size:1.1rem;cursor:pointer}
+.ag-nav button:disabled{opacity:.35;cursor:default}
+.ag-months{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
+@media (max-width:640px){.ag-months{grid-template-columns:minmax(0,1fr)}.ag-months .m2{display:none}}
+#agenda,#agBox{scroll-margin-top:calc(env(safe-area-inset-top,0px) + 76px)}
+.ag-m h3{font-size:.95rem;text-align:center;margin-bottom:8px}
+.ag-g{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.ag-g .wd{font-size:.68rem;color:var(--muted);text-align:center;padding-bottom:4px;font-weight:600}
+.ag-g .wd.fs{color:var(--orange)}
+.d{aspect-ratio:1;border:0;border-radius:10px;background:var(--green-soft);color:var(--fg);font:500 .85rem var(--font);cursor:pointer;display:grid;place-items:center;position:relative;padding:0}
+.d:hover{outline:2px solid var(--green);outline-offset:-2px}
+.d.fs{font-weight:700}
+.d.past{background:none;color:var(--busy-ink);cursor:default;outline:none}
+.d.busy{background:var(--busy);color:var(--busy-ink);cursor:not-allowed;text-decoration:line-through;outline:none}
+.d.pre{background:var(--amber-soft);color:var(--amber);cursor:not-allowed;outline:none}
+.d.in{background:var(--orange-soft);color:var(--orange);border-radius:6px}
+.d.sel{background:var(--orange);color:#fff}
+.d.today::after{content:"";position:absolute;bottom:5px;width:4px;height:4px;border-radius:50%;background:currentColor}
+.d.empty{visibility:hidden}
+.ag-leg{display:flex;flex-wrap:wrap;gap:14px;margin-top:14px;font-size:.75rem;color:var(--muted)}
+.ag-leg i{display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:6px;vertical-align:-1px}
+.ag-load{position:absolute;inset:40px 0 0;display:grid;place-items:center;background:color-mix(in srgb,var(--surface) 70%,transparent);font-size:.85rem;color:var(--muted);border-radius:12px}
+.ag-box{background:var(--bg);border-radius:18px;padding:22px}
+.ag-box .eyebrow{font-size:.75rem;color:var(--muted)}
+.ag-box h3{font-size:1.1rem;margin:2px 0 6px}
+.ag-box .hint{font-size:.85rem;color:var(--muted);margin:0}
+.ag-box label{display:block;font-size:.75rem;color:var(--muted);margin:14px 0 4px}
+.ag-box input{width:100%;border:1.5px solid var(--line);background:var(--surface);color:var(--fg);border-radius:12px;padding:11px 12px;font:400 .95rem var(--font)}
+.ag-box input:focus{outline:2px solid var(--orange);outline-offset:0;border-color:transparent}
+.ag-box .btn{margin-top:16px}
+.ag-box .btn[disabled]{opacity:.6;cursor:wait;transform:none}
+.ag-sum{display:grid;gap:6px;font-size:.85rem;margin:12px 0 0;padding:0;list-style:none}
+.ag-sum li{display:flex;justify-content:space-between;gap:10px;border-bottom:1px dashed var(--line);padding-bottom:6px}
+.ag-sum li span{color:var(--muted)}
+.ag-err{color:#c2412d;font-size:.8rem;margin:10px 0 0}
+.ag-ok{display:grid;gap:4px}
+.ag-ok .code{display:inline-block;font-weight:700;letter-spacing:.12em;background:var(--surface);border:1px dashed var(--orange);color:var(--orange);border-radius:8px;padding:4px 10px;margin-top:6px;justify-self:start}
+.ag-link{background:none;border:0;color:var(--muted);text-decoration:underline;font:500 .8rem var(--font);cursor:pointer;margin-top:10px;padding:0}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 
@@ -183,12 +235,13 @@ footer .col b{color:var(--orange);font-weight:600}
     </a>
     <nav>
       <a href="#fotos">Fotos</a>
+      <a href="#agenda">Datas</a>
       <a href="#ambientes">Ambientes</a>
       <a href="#valores">Valores</a>
       <a href="#regras">Regras da casa</a>
       <a class="hl" href="#localizacao">Localização</a>
     </nav>
-    <a class="btn btn-orange" href="https://wa.me/5585986812394?text=Ol%C3%A1%21%20Vi%20o%20cat%C3%A1logo%20do%20S%C3%ADtio%20Pascoal%20e%20quero%20reservar%20um%20fim%20de%20semana.%20Tem%20data%20dispon%C3%ADvel%3F" target="_blank" rel="noopener">Reservar</a>
+    <a class="btn btn-orange" href="#agenda">Reservar</a>
   </div>
 </header>
 
@@ -220,12 +273,44 @@ footer .col b{color:var(--orange);font-weight:600}
       <a class="sel-link" href="#valores">Entenda o que está incluso</a>
       <div class="opts" id="opts">
         <button class="opt on" data-p="fds"><i class="dot"></i><span>Fim de semana<small>sex · sáb · dom</small></span></button>
-        <button class="opt" data-p="outra"><i class="dot"></i><span>Outra data<small>combina no WhatsApp</small></span></button>
+        <button class="opt" data-p="outra"><i class="dot"></i><span>Outra data<small>escolhe entrada e saída</small></span></button>
       </div>
-      <a class="btn btn-green" id="ctaTop" href="https://wa.me/5585986812394?text=Ol%C3%A1%21%20Vi%20o%20cat%C3%A1logo%20do%20S%C3%ADtio%20Pascoal%20e%20quero%20reservar%20um%20fim%20de%20semana.%20Tem%20data%20dispon%C3%ADvel%3F" target="_blank" rel="noopener">Reservar pelo WhatsApp</a>
+      <a class="btn btn-green" id="ctaTop" href="#agenda">Ver datas livres e reservar</a>
       <p class="sub" style="margin:10px 0 0;text-align:center">(85) 98681-2394</p>
     </aside>
   </div>
+
+
+  <section class="panel" id="agenda" style="margin-top:40px">
+    <div class="ag-head">
+      <div>
+        <h2>Datas disponíveis</h2>
+        <p>Toque num fim de semana livre pra pré-reservar. A data fica segura por 24h até o sinal no Pix.</p>
+      </div>
+      <div class="ag-modes" id="agModes">
+        <button class="on" data-m="fds">Fim de semana</button>
+        <button data-m="outra">Outra data</button>
+      </div>
+    </div>
+    <div class="ag">
+      <div class="ag-cal">
+        <div class="ag-nav">
+          <button id="agPrev" aria-label="Mês anterior">‹</button>
+          <span class="sub" id="agTip">Sexta, sábado e domingo em destaque</span>
+          <button id="agNext" aria-label="Próximo mês">›</button>
+        </div>
+        <div class="ag-months" id="agMonths"></div>
+        <div class="ag-load" id="agLoad">Carregando datas…</div>
+        <div class="ag-leg">
+          <span><i style="background:var(--green-soft)"></i>Livre</span>
+          <span><i style="background:var(--orange)"></i>Sua escolha</span>
+          <span><i style="background:var(--amber-soft);border:1px solid var(--amber)"></i>Pré-reservado</span>
+          <span><i style="background:var(--busy)"></i>Ocupado</span>
+        </div>
+      </div>
+      <div class="ag-box" id="agBox" aria-live="polite"></div>
+    </div>
+  </section>
 
   <section>
     <h2>Características</h2>
@@ -272,8 +357,8 @@ footer .col b{color:var(--orange);font-weight:600}
       <details>
         <summary>Como reservar</summary>
         <ul>
-          <li>Chama no WhatsApp (85) 98681-2394 e confirma a data.</li>
-          <li>Paga 30% no Pix pra garantir a reserva.</li>
+          <li>Escolhe uma data livre em <a href="#agenda">Datas disponíveis</a> e faz a pré-reserva (a data fica segura por 24h).</li>
+          <li>Manda a mensagem no WhatsApp (85) 98681-2394 e paga 30% no Pix pra garantir a reserva.</li>
           <li>O restante é acertado antes da entrada.</li>
         </ul>
       </details>
@@ -298,7 +383,7 @@ footer .col b{color:var(--orange);font-weight:600}
       <ul class="checks">
         <li>Piscina com toboágua</li><li>Churrasqueira no deck</li><li>Quartos com ar-condicionado</li><li>Wi-Fi</li><li>Aceita pets</li>
       </ul>
-      <a class="btn btn-green" href="https://wa.me/5585986812394?text=Ol%C3%A1%21%20Vi%20o%20cat%C3%A1logo%20do%20S%C3%ADtio%20Pascoal%20e%20quero%20reservar%20um%20fim%20de%20semana.%20Tem%20data%20dispon%C3%ADvel%3F" target="_blank" rel="noopener">Reservar agora</a>
+      <a class="btn btn-green" href="#agenda">Ver datas e reservar</a>
     </aside>
   </section>
 
@@ -322,7 +407,7 @@ footer .col b{color:var(--orange);font-weight:600}
           <li>Pets liberados</li>
           <li>Som liberado até 0h</li>
         </ul>
-        <div class="btns"><a class="btn btn-green" href="https://wa.me/5585986812394?text=Ol%C3%A1%21%20Vi%20o%20cat%C3%A1logo%20do%20S%C3%ADtio%20Pascoal%20e%20quero%20reservar%20um%20fim%20de%20semana.%20Tem%20data%20dispon%C3%ADvel%3F" target="_blank" rel="noopener">Reservar</a><button class="btn btn-ghost" data-jump="0">Ver fotos</button></div>
+        <div class="btns"><a class="btn btn-green" href="#agenda">Reservar</a><button class="btn btn-ghost" data-jump="0">Ver fotos</button></div>
       </div>
       <div class="plan">
         <h3>Como reservar</h3>
@@ -331,8 +416,8 @@ footer .col b{color:var(--orange);font-weight:600}
         <div class="sub">30% pra garantir a data</div>
         <div class="q">Como funciona:</div>
         <ul class="checks">
-          <li>Chama no WhatsApp e escolhe a data</li>
-          <li>Paga 30% no Pix pra reservar</li>
+          <li>Escolhe a data livre no calendário</li>
+          <li>Paga 30% no Pix em até 24h</li>
           <li>O restante é acertado antes da entrada</li>
           <li>Entrada e saída combinadas no WhatsApp</li>
         </ul>
@@ -428,9 +513,155 @@ amb("externa");show(0);
 // opções
 const WA="https://wa.me/5585986812394";
 document.querySelectorAll(".opt").forEach(o=>o.onclick=()=>{document.querySelectorAll(".opt").forEach(x=>x.classList.toggle("on",x===o));
- const msg=o.dataset.p==="fds"?"Olá! Vi o catálogo do Sítio Pascoal e quero reservar um fim de semana. Tem data disponível?":"Olá! Vi o catálogo do Sítio Pascoal e queria ver uma outra data. Pode me passar os valores?";
- $("ctaTop").href=WA+"?text="+encodeURIComponent(msg);});
+ if(window.SPagenda)SPagenda.setModo(o.dataset.p);});
 $("copyBtn").onclick=()=>{const t="(85) 98681-2394";navigator.clipboard.writeText(t).then(()=>{$("copyBtn").textContent="Copiado"},()=>{const r=document.createRange();r.selectNodeContents($("fone"));const s=getSelection();s.removeAllRanges();s.addRange(r);});};
+
+// ===== agenda online (Supabase): datas livres de verdade =====
+(function(){
+const SB={url:"https://aqhorlgqnzibylrzravy.supabase.co",key:"sb_publishable_yiPvcmPlgjsMcE6fSx1Umg_jWl197B_"};
+const FONE_WA="https://wa.me/5585986812394";
+const PRECO_FDS=1350,MESES_MAX=12;
+const SEMC=["dom","seg","ter","qua","qui","sex","sáb"],SEML=["domingo","segunda","terça","quarta","quinta","sexta","sábado"];
+const $=id=>document.getElementById(id);
+const pad=n=>String(n).padStart(2,"0");
+const ymd=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+const parse=s=>{const[a,b,c]=s.split("-").map(Number);return new Date(a,b-1,c)};
+const add=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+const br=d=>pad(d.getDate())+"/"+pad(d.getMonth()+1);
+const brl=v=>"R$ "+v.toLocaleString("pt-BR");
+const hoje=(()=>{const s=new Date().toLocaleDateString("en-CA",{timeZone:"America/Fortaleza"});return parse(s)})();
+const fs=d=>[5,6,0].includes(d.getDay());
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+let mes=new Date(hoje.getFullYear(),hoje.getMonth(),1);
+const mesMin=new Date(mes),mesMax=new Date(hoje.getFullYear(),hoje.getMonth()+MESES_MAX-1,1);
+// se não sobra nenhum fim de semana neste mês, já abre no próximo
+if(!(function(){for(let d=new Date(hoje);d.getMonth()===hoje.getMonth();d=add(d,1))if(fs(d))return true;return false})())mes=new Date(hoje.getFullYear(),hoje.getMonth()+1,1);
+let modo="fds",sel=null,pend=null,ocup=new Map(),online=true,ok=null;
+
+async function rpc(fn,body){
+  const r=await fetch(SB.url+"/rest/v1/rpc/"+fn,{method:"POST",headers:{apikey:SB.key,"Content-Type":"application/json"},body:JSON.stringify(body)});
+  const t=await r.text();let j=null;try{j=JSON.parse(t)}catch(e){}
+  if(!r.ok){const e=new Error((j&&j.message)||"Erro");e.negocio=j&&j.code==="P0001";throw e}
+  return j;
+}
+async function carregar(){
+  $("agLoad").hidden=false;
+  try{
+    const de=ymd(hoje),ate=ymd(add(new Date(mesMax.getFullYear(),mesMax.getMonth()+1,1),-1));
+    const rows=await rpc("datas_ocupadas",{p_de:de,p_ate:ate});
+    ocup=new Map();
+    (rows||[]).forEach(r=>{for(let d=parse(r.entrada);d<=parse(r.saida);d=add(d,1)){const k=ymd(d);if(ocup.get(k)!=="ocupado")ocup.set(k,r.status)}});
+    online=true;
+  }catch(e){online=false}
+  $("agLoad").hidden=true;
+  if(sel&&!livre(sel.a,sel.b)){sel=null}
+  render();
+}
+function estado(d){if(d<hoje)return"past";return ocup.get(ymd(d))||"livre"}
+function livre(a,b){for(let d=new Date(a);d<=b;d=add(d,1))if(estado(d)!=="livre")return false;return true}
+function fimDeSemana(d){const dw=d.getDay();const sexta=add(d,dw===5?0:dw===6?-1:-2);return{a:sexta,b:add(sexta,2)}}
+function ehFds(s){return s&&s.a.getDay()===5&&(s.b-s.a)/864e5===2}
+
+function mesHTML(m,cls){
+  const ini=new Date(m.getFullYear(),m.getMonth(),1),n=new Date(m.getFullYear(),m.getMonth()+1,0).getDate();
+  let h='<div class="ag-m '+cls+'"><h3>'+(s=>s.charAt(0).toUpperCase()+s.slice(1))(ini.toLocaleDateString("pt-BR",{month:"long",year:"numeric"}))+'</h3><div class="ag-g">';
+  SEMC.forEach((s,i)=>h+='<div class="wd'+([5,6,0].includes(i)?" fs":"")+'">'+s+'</div>');
+  for(let i=0;i<ini.getDay();i++)h+='<span class="d empty"></span>';
+  for(let i=1;i<=n;i++){
+    const d=new Date(m.getFullYear(),m.getMonth(),i),st=estado(d),k=ymd(d);
+    let c="d";if(fs(d))c+=" fs";if(+d===+hoje)c+=" today";
+    if(st==="past")c+=" past";else if(st==="ocupado")c+=" busy";else if(st==="pre")c+=" pre";
+    const a=sel?sel.a:pend,b=sel?sel.b:pend;
+    if(a&&d>=a&&d<=b)c+=(+d===+a||+d===+b)?" sel":" in";
+    const lbl=SEML[d.getDay()]+", "+br(d)+(st==="ocupado"?" · ocupado":st==="pre"?" · pré-reservado":st==="past"?"":" · livre");
+    h+='<button class="'+c+'" data-k="'+k+'" aria-label="'+lbl+'"'+(st==="livre"?"":" disabled")+'>'+i+'</button>';
+  }
+  return h+"</div></div>";
+}
+function render(){
+  const m2=new Date(mes.getFullYear(),mes.getMonth()+1,1);
+  $("agMonths").innerHTML=mesHTML(mes,"m1")+mesHTML(m2,"m2");
+  $("agPrev").disabled=+mes<=+mesMin;$("agNext").disabled=+mes>=+mesMax;
+  [...document.querySelectorAll("#agModes button")].forEach(b=>b.classList.toggle("on",b.dataset.m===modo));
+  $("agTip").textContent=modo==="fds"?"Toque num dia: seleciona sexta a domingo":pend?"Agora toque no dia da saída":"Toque no dia da entrada";
+  caixa();
+}
+function caixa(){
+  const box=$("agBox");
+  if(ok){
+    box.innerHTML='<div class="ag-ok"><span class="eyebrow">Pré-reserva feita 🎉</span><h3>'+esc(ok.txtDatas)+'</h3>'+
+      '<p class="hint">Suas datas estão seguras até <b>'+esc(ok.ate)+'</b>. Manda a mensagem no WhatsApp pra receber a chave Pix do sinal'+(ok.fds?' de <b>'+brl(PRECO_FDS*.3)+'</b>':'')+'.</p>'+
+      '<span class="code">'+esc(ok.codigo)+'</span></div>'+
+      '<a class="btn btn-green" href="'+ok.wa+'" target="_blank" rel="noopener">Enviar no WhatsApp</a>'+
+      '<button class="ag-link" id="agNova">Escolher outras datas</button>';
+    $("agNova").onclick=()=>{ok=null;sel=null;pend=null;render()};return;
+  }
+  if(!sel){
+    box.innerHTML='<span class="eyebrow">Sua reserva</span><h3>Escolha as datas</h3><p class="hint">'+
+      (modo==="fds"?"Toque em qualquer dia de um fim de semana livre (verde) e a gente seleciona de sexta a domingo.":"Toque no dia da entrada e depois no dia da saída. O valor de outras datas é combinado no WhatsApp.")+'</p>'+
+      (online?"":'<p class="ag-err">Não consegui carregar a agenda agora. Você ainda pode escolher a data e mandar no WhatsApp, que a gente confirma.</p>');
+    return;
+  }
+  const dias=Math.round((sel.b-sel.a)/864e5)+1,fd=ehFds(sel);
+  const txt=SEML[sel.a.getDay()]+" "+br(sel.a)+" a "+SEML[sel.b.getDay()]+" "+br(sel.b);
+  box.innerHTML='<span class="eyebrow">Sua reserva</span><h3>'+txt.charAt(0).toUpperCase()+txt.slice(1)+'</h3>'+
+    '<ul class="ag-sum"><li><span>Período</span><b>'+dias+(dias>1?" dias":" dia")+'</b></li>'+
+    (fd?'<li><span>Fim de semana</span><b>'+brl(PRECO_FDS)+'</b></li><li><span>Sinal no Pix (30%)</span><b>'+brl(PRECO_FDS*.3)+'</b></li>':'<li><span>Valor</span><b>combinado no WhatsApp</b></li>')+'</ul>'+
+    '<form id="agForm" novalidate><label for="agNome">Seu nome</label><input id="agNome" autocomplete="name" maxlength="80" required>'+
+    '<label for="agTel">WhatsApp com DDD</label><input id="agTel" type="tel" inputmode="tel" autocomplete="tel" placeholder="(85) 9 0000-0000" maxlength="20" required>'+
+    '<p class="ag-err" id="agErr" hidden></p>'+
+    '<button class="btn btn-green" id="agBtn">'+(online?"Pré-reservar estas datas":"Enviar pedido no WhatsApp")+'</button></form>'+
+    '<button class="ag-link" id="agLimpa">Limpar escolha</button>';
+  $("agLimpa").onclick=()=>{sel=null;pend=null;render()};
+  $("agTel").oninput=e=>{let v=e.target.value.replace(/\D/g,"").slice(0,11);e.target.value=v.length>6?"("+v.slice(0,2)+") "+v.slice(2,v.length-4)+"-"+v.slice(-4):v.length>2?"("+v.slice(0,2)+") "+v.slice(2):v};
+  $("agForm").onsubmit=async e=>{
+    e.preventDefault();
+    const nome=$("agNome").value.trim(),tel=$("agTel").value.replace(/\D/g,""),err=$("agErr");err.hidden=true;
+    if(nome.length<2){err.textContent="Escreve seu nome, por favor.";err.hidden=false;$("agNome").focus();return}
+    if(tel.length<10){err.textContent="Coloca o WhatsApp com DDD.";err.hidden=false;$("agTel").focus();return}
+    const base="Olá! Vim pelo site do Sítio Pascoal.\n• Datas: "+txt+" ("+dias+(dias>1?" dias":" dia")+")"+(fd?"\n• Fim de semana: "+brl(PRECO_FDS)+" · sinal "+brl(PRECO_FDS*.3):"")+"\n• Nome: "+nome+"\n• WhatsApp: "+$("agTel").value;
+    if(!online){window.open(FONE_WA+"?text="+encodeURIComponent(base+"\n\nEssas datas estão livres?"),"_blank","noopener");return}
+    const btn=$("agBtn");btn.disabled=true;btn.textContent="Reservando…";
+    try{
+      const r=await rpc("pre_reservar",{p_entrada:ymd(sel.a),p_saida:ymd(sel.b),p_nome:nome,p_telefone:tel,p_obs:"Pelo site"});
+      const row=r&&r[0];const ate=new Date(row.expira_em).toLocaleString("pt-BR",{timeZone:"America/Fortaleza",weekday:"long",day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});
+      ok={codigo:row.codigo,ate,fds:fd,txtDatas:txt.charAt(0).toUpperCase()+txt.slice(1),
+        wa:FONE_WA+"?text="+encodeURIComponent(base.replace("Vim pelo site do Sítio Pascoal.","Fiz uma pré-reserva no site do Sítio Pascoal.")+"\n• Código: "+row.codigo+"\n\nPode me mandar a chave Pix do sinal?")};
+      await carregar();
+    }catch(x){
+      btn.disabled=false;btn.textContent="Pré-reservar estas datas";
+      err.textContent=x.negocio?x.message:"Não consegui reservar agora. Tenta de novo ou chama no WhatsApp.";err.hidden=false;
+      if(x.negocio&&/reservad/.test(x.message)){sel=null;carregar()}
+    }
+  };
+}
+function clicar(k){
+  const d=parse(k);if(estado(d)!=="livre")return;ok=null;
+  if(modo==="fds"&&!pend){
+    if(!fs(d)){modo="outra";pend=d;sel=null;render();return}
+    const w=fimDeSemana(d);
+    if(w.a<hoje||!livre(w.a,w.b)){
+      const a=w.a<hoje?hoje:w.a;
+      if(livre(a,w.b)){sel={a,b:w.b}}else{modo="outra";pend=d;sel=null;$("agTip").textContent="Esse fim de semana tem dia ocupado. Escolha a entrada e a saída.";render();return}
+    }else sel=w;
+    pend=null;render();irCaixa();return;
+  }
+  if(!pend){pend=d;sel=null;render();return}
+  let a=pend,b=d;if(b<a)[a,b]=[b,a];
+  if(!livre(a,b)){pend=d;sel=null;render();$("agTip").textContent="Tem dia ocupado no meio. Escolha outra saída.";return}
+  if((b-a)/864e5>14){pend=d;sel=null;render();$("agTip").textContent="Máximo de 15 dias. Escolha de novo.";return}
+  sel={a,b};pend=null;render();irCaixa();
+}
+function irCaixa(){setTimeout(()=>{if(matchMedia("(min-width:861px)").matches){const n=$("agNome");if(n)n.focus()}else $("agBox").scrollIntoView({behavior:"smooth",block:"start"})},60)}
+$("agMonths").addEventListener("click",e=>{const b=e.target.closest("button.d");if(b&&!b.disabled)clicar(b.dataset.k)});
+$("agPrev").onclick=()=>{mes=new Date(mes.getFullYear(),mes.getMonth()-1,1);render()};
+$("agNext").onclick=()=>{mes=new Date(mes.getFullYear(),mes.getMonth()+1,1);render()};
+function setModo(m){modo=m;pend=null;if(m==="fds"&&sel&&!ehFds(sel))sel=null;render()}
+document.querySelectorAll("#agModes button").forEach(b=>b.onclick=()=>setModo(b.dataset.m));
+window.SPagenda={setModo};
+render();carregar();
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&!ok)carregar()});
+})();
 </script>
 
 </body></html>

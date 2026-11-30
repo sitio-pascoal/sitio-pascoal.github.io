@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Painel de Reservas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap">
+<style>
+:root{--bg:#f4f6f8;--surface:#fff;--fg:#1d2329;--muted:#6b7680;--line:#e3e8ec;--green:#3fb35a;--green-ink:#2c8f45;--green-soft:#e8f6ec;--orange:#ef7a2a;--orange-soft:#fdeee3;--amber:#b7800f;--amber-soft:#fbf1dc;--red:#c2412d;--font:"Poppins",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12171b;--surface:#1b2227;--fg:#eef2f4;--muted:#9aa6af;--line:#2b343b;--green:#4cc467;--green-ink:#6bd884;--green-soft:#1d3324;--orange:#ff9147;--orange-soft:#3a2617;--amber:#f0b847;--amber-soft:#3a2f17;--red:#ff7a66;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#12171b;--surface:#1b2227;--fg:#eef2f4;--muted:#9aa6af;--line:#2b343b;--green:#4cc467;--green-ink:#6bd884;--green-soft:#1d3324;--orange:#ff9147;--orange-soft:#3a2617;--amber:#f0b847;--amber-soft:#3a2f17;--red:#ff7a66;color-scheme:dark}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 var(--font)}
+.wrap{max-width:860px;margin:0 auto;padding:24px max(16px,env(safe-area-inset-left,0px)) 60px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:20px}
+header b{color:var(--orange);font-size:1.1rem}header small{display:block;color:var(--muted);font-size:.75rem}
+h2{font-size:1.1rem;margin:0 0 12px}
+.card{background:var(--surface);border-radius:18px;padding:20px;margin-bottom:16px}
+label{display:block;font-size:.75rem;color:var(--muted);margin:12px 0 4px}
+input{width:100%;border:1.5px solid var(--line);background:var(--surface);color:var(--fg);border-radius:12px;padding:10px 12px;font:400 .95rem var(--font)}
+.row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+@media (max-width:600px){.row{grid-template-columns:minmax(0,1fr)}}
+.btn{display:inline-flex;align-items:center;justify-content:center;border-radius:999px;font:600 .82rem var(--font);padding:9px 16px;border:1.5px solid transparent;cursor:pointer;text-decoration:none}
+.g{background:var(--green);color:#fff}.o{background:var(--orange);color:#fff}.gh{background:var(--surface);border-color:var(--line);color:var(--fg)}.r{background:none;color:var(--red);border-color:var(--line)}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.msg{font-size:.85rem;margin:10px 0 0}.err{color:var(--red)}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.tabs button{border:1.5px solid var(--line);background:var(--surface);color:var(--fg);border-radius:999px;padding:6px 14px;font:500 .8rem var(--font);cursor:pointer}
+.tabs button.on{border-color:var(--orange);color:var(--orange)}
+.res{border-top:1px solid var(--line);padding:14px 0;display:grid;gap:4px}
+.res:first-child{border-top:0}
+.res .top{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center}
+.res .dt{font-weight:600}
+.res .meta{font-size:.82rem;color:var(--muted)}
+.tag{font-size:.7rem;font-weight:600;padding:3px 10px;border-radius:999px}
+.t-pre{background:var(--amber-soft);color:var(--amber)}.t-confirmada{background:var(--green-soft);color:var(--green-ink)}.t-bloqueada{background:var(--line);color:var(--fg)}.t-cancelada,.t-expirada{background:none;color:var(--muted);border:1px solid var(--line)}
+.empty{color:var(--muted);font-size:.9rem;padding:10px 0}
+a{color:inherit}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div><b>Sítio Pascoal</b><small>Painel de reservas</small></div>
+    <button class="btn gh" id="sair" hidden>Sair</button>
+  </header>
+
+  <section class="card" id="login">
+    <h2>Entrar</h2>
+    <form id="fLogin">
+      <label for="email">E-mail</label><input id="email" type="email" autocomplete="username" required>
+      <label for="senha">Senha</label><input id="senha" type="password" autocomplete="current-password" minlength="8" required>
+      <div class="btns"><button class="btn o">Entrar</button><button class="btn gh" type="button" id="criar">Criar meu acesso</button></div>
+      <p class="msg" id="mLogin"></p>
+    </form>
+  </section>
+
+  <section id="painel" hidden>
+    <div class="card">
+      <h2>Bloquear datas</h2>
+      <p class="msg" style="margin:0;color:var(--muted)">Pra reservas feitas fora do site ou dias que a casa não vai alugar.</p>
+      <form id="fBloq" class="row">
+        <div><label for="bA">Entrada</label><input id="bA" type="date" required></div>
+        <div><label for="bB">Saída</label><input id="bB" type="date" required></div>
+        <div><label for="bN">Nome / motivo</label><input id="bN" placeholder="Ex.: João · reservou por telefone" maxlength="80"></div>
+      </form>
+      <div class="btns"><button class="btn o" form="fBloq">Bloquear</button></div>
+      <p class="msg" id="mBloq"></p>
+    </div>
+    <div class="card">
+      <div class="tabs" id="tabs">
+        <button class="on" data-f="prox">Próximas</button><button data-f="pre">Aguardando Pix</button><button data-f="todas">Todas</button>
+      </div>
+      <div id="lista"><p class="empty">Carregando…</p></div>
+    </div>
+  </section>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+const sb=supabase.createClient("https://aqhorlgqnzibylrzravy.supabase.co","sb_publishable_yiPvcmPlgjsMcE6fSx1Umg_jWl197B_");
+const $=id=>document.getElementById(id);
+const SEM=["dom","seg","ter","qua","qui","sex","sáb"];
+const d=s=>{const[a,b,c]=s.split("-").map(Number);return new Date(a,b-1,c)};
+const br=s=>{const x=d(s);return SEM[x.getDay()]+" "+String(x.getDate()).padStart(2,"0")+"/"+String(x.getMonth()+1).padStart(2,"0")};
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const hoje=new Date().toLocaleDateString("en-CA",{timeZone:"America/Fortaleza"});
+let filtro="prox",dados=[];
+
+function msg(el,t,err){$(el).textContent=t;$(el).className="msg"+(err?" err":"")}
+$("fLogin").onsubmit=async e=>{e.preventDefault();msg("mLogin","Entrando…");
+  const {error}=await sb.auth.signInWithPassword({email:$("email").value.trim(),password:$("senha").value});
+  if(error)msg("mLogin",/confirm/i.test(error.message)?"Seu acesso ainda não foi liberado.":"E-mail ou senha incorretos.",true)};
+$("criar").onclick=async()=>{const email=$("email").value.trim(),senha=$("senha").value;
+  if(!email||senha.length<8){msg("mLogin","Coloca seu e-mail e uma senha com pelo menos 8 caracteres.",true);return}
+  const {error}=await sb.auth.signUp({email,password:senha});
+  msg("mLogin",error?"Não deu pra criar: "+error.message:"Acesso criado. Agora é só aguardar a liberação e depois entrar com esse e-mail e senha.",!!error)};
+$("sair").onclick=()=>sb.auth.signOut();
+
+sb.auth.onAuthStateChange((_ev,s)=>tela(s));
+async function tela(s){
+  const logado=!!s;$("sair").hidden=!logado;
+  if(!logado){$("login").hidden=false;$("painel").hidden=true;return}
+  const {data:adm}=await sb.rpc("eh_admin");
+  if(!adm){$("login").hidden=false;$("painel").hidden=true;msg("mLogin","Você entrou, mas esse e-mail ainda não tem acesso ao painel.",true);return}
+  $("login").hidden=true;$("painel").hidden=false;carregar();
+}
+async function carregar(){
+  const {data,error}=await sb.from("reservas").select("*").order("entrada",{ascending:true});
+  if(error){$("lista").innerHTML='<p class="empty err">Erro ao carregar: '+esc(error.message)+'</p>';return}
+  dados=data;desenhar();
+}
+function st(r){return r.status==="pre"&&r.expira_em&&new Date(r.expira_em)<new Date()?"expirada":r.status}
+function desenhar(){
+  let l=dados.filter(r=>{const s=st(r);
+    if(filtro==="prox")return r.saida>=hoje&&["pre","confirmada","bloqueada"].includes(s);
+    if(filtro==="pre")return s==="pre";return true});
+  if(filtro==="todas")l=l.slice().reverse();
+  if(!l.length){$("lista").innerHTML='<p class="empty">Nada por aqui.</p>';return}
+  $("lista").innerHTML=l.map(r=>{const s=st(r),tel=r.telefone?("55"+r.telefone.replace(/^55/,"")):"";
+    const nomes={pre:"Aguardando Pix",confirmada:"Confirmada",bloqueada:"Bloqueada",cancelada:"Cancelada",expirada:"Expirou"};
+    const ate=r.expira_em?new Date(r.expira_em).toLocaleString("pt-BR",{timeZone:"America/Fortaleza",day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}):"";
+    return '<div class="res"><div class="top"><span class="dt">'+br(r.entrada)+' → '+br(r.saida)+'</span><span class="tag t-'+s+'">'+nomes[s]+'</span></div>'+
+      '<div class="meta">'+esc(r.nome||"—")+(r.telefone?' · <a href="https://wa.me/'+tel+'" target="_blank" rel="noopener">'+esc(r.telefone)+'</a>':'')+' · código '+esc(r.codigo)+(s==="pre"?' · segura até '+ate:'')+(r.obs?' · '+esc(r.obs):'')+'</div>'+
+      '<div class="btns">'+(s==="pre"||s==="expirada"?'<button class="btn g" data-a="confirmar" data-id="'+r.id+'">Confirmar (Pix recebido)</button>':'')+
+      (["pre","confirmada","bloqueada","expirada"].includes(s)?'<button class="btn r" data-a="cancelar" data-id="'+r.id+'">'+(s==="bloqueada"?"Desbloquear":"Cancelar")+'</button>':'')+'</div></div>'}).join("");
+}
+$("lista").onclick=async e=>{const b=e.target.closest("button[data-a]");if(!b)return;
+  const r=dados.find(x=>x.id===b.dataset.id);
+  if(b.dataset.a==="cancelar"&&!confirm("Liberar as datas "+br(r.entrada)+" a "+br(r.saida)+"?"))return;
+  if(b.dataset.a==="confirmar"&&st(r)==="expirada"){const choque=dados.some(x=>x.id!==r.id&&["pre","confirmada","bloqueada"].includes(st(x))&&x.entrada<=r.saida&&x.saida>=r.entrada);if(choque){alert("Essas datas já foram pegas por outra reserva.");return}}
+  b.disabled=true;
+  const up=b.dataset.a==="confirmar"?{status:"confirmada",expira_em:null}:{status:"cancelada"};
+  const {error}=await sb.from("reservas").update(up).eq("id",r.id);
+  if(error)alert("Erro: "+error.message);carregar()};
+$("tabs").onclick=e=>{const b=e.target.closest("button");if(!b)return;filtro=b.dataset.f;[...$("tabs").children].forEach(x=>x.classList.toggle("on",x===b));desenhar()};
+$("fBloq").onsubmit=async e=>{e.preventDefault();const a=$("bA").value,b=$("bB").value;
+  if(!a||!b||b<a){msg("mBloq","A saída tem que ser no mesmo dia ou depois da entrada.",true);return}
+  const choque=dados.some(x=>["pre","confirmada","bloqueada"].includes(st(x))&&x.entrada<=b&&x.saida>=a);
+  if(choque&&!confirm("Já tem reserva nesse período. Bloquear mesmo assim?"))return;
+  const {error}=await sb.from("reservas").insert({entrada:a,saida:b,nome:$("bN").value.trim()||"Bloqueio",status:"bloqueada",obs:"Pelo painel"});
+  if(error){msg("mBloq","Erro: "+error.message,true);return}
+  msg("mBloq","Datas bloqueadas.");$("fBloq").reset();carregar()};
+</script>
+</body>
+</html>
