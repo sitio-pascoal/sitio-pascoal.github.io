@@ -174,9 +174,9 @@ footer .col b{color:var(--orange);font-weight:600}
 .allgrid .top{display:flex;justify-content:space-between;align-items:center}
 
 /* agenda / calendário de datas */
-:root{--amber:#d99a1c;--amber-soft:#fbf1dc;--busy:#e9edf0;--busy-ink:#a3adb5}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--amber:#f0b847;--amber-soft:#3a2f17;--busy:#252d33;--busy-ink:#66727b}}
-:root[data-theme="dark"]{--amber:#f0b847;--amber-soft:#3a2f17;--busy:#252d33;--busy-ink:#66727b}
+:root{--amber:#d99a1c;--amber-soft:#fbf1dc;--busy:#e9edf0;--busy-ink:#a3adb5;--pk:#7b5cd6}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--amber:#f0b847;--amber-soft:#3a2f17;--busy:#252d33;--busy-ink:#66727b;--pk:#a68cf2}}
+:root[data-theme="dark"]{--amber:#f0b847;--amber-soft:#3a2f17;--busy:#252d33;--busy-ink:#66727b;--pk:#a68cf2}
 #agenda .ag-head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap}
 #agenda .ag-head p{margin:4px 0 0;font-size:.85rem;color:var(--muted)}
 .ag-modes{display:flex;gap:8px}
@@ -205,6 +205,15 @@ footer .col b{color:var(--orange);font-weight:600}
 .d.sel{background:var(--orange);color:#fff}
 .d.today::after{content:"";position:absolute;bottom:5px;width:4px;height:4px;border-radius:50%;background:currentColor}
 .d.empty{visibility:hidden}
+.d.pk:not(.busy):not(.pre){box-shadow:inset 0 0 0 2px var(--pk)}
+.d.pk::before{content:"★";position:absolute;top:2px;right:4px;font-size:.5rem;color:var(--pk)}
+.d.sel.pk::before,.d.busy.pk::before{color:inherit}
+.pkdot{display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:6px;vertical-align:-1px;box-shadow:inset 0 0 0 2px var(--pk);background:var(--green-soft)}
+.ag-pk{display:grid;gap:4px;margin-top:10px;font-size:.75rem;color:var(--muted)}
+.cmp3{grid-template-columns:repeat(3,minmax(0,1fr));max-width:1040px}
+@media (max-width:860px){.cmp3{grid-template-columns:minmax(0,1fr)}}
+.cmp3 .plan .price{text-align:center}.cmp3 .plan .sub{text-align:center}
+.pk-list li span{text-align:right}
 .ag-leg{display:flex;flex-wrap:wrap;gap:14px;margin-top:14px;font-size:.75rem;color:var(--muted)}
 .ag-leg i{display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:6px;vertical-align:-1px}
 .ag-load{position:absolute;inset:40px 0 0;display:grid;place-items:center;background:color-mix(in srgb,var(--surface) 70%,transparent);font-size:.85rem;color:var(--muted);border-radius:12px}
@@ -266,8 +275,8 @@ footer .col b{color:var(--orange);font-weight:600}
     <aside class="side">
       <div class="eyebrow">Casa de praia · Caponga</div>
       <h1>SÍTIO PASCOAL</h1>
-      <div class="price">R$ 1.350 <small>/ fim de semana</small></div>
-      <div class="sub">sexta, sábado e domingo · reserva com 30% no Pix</div>
+      <div class="price"><small>a partir de</small> <span data-apartir>R$ 1.350</span> <small>/ fim de semana</small></div>
+      <div class="sub">sexta a domingo · o valor muda com a temporada · 30% no Pix</div>
 
       <div class="sel-label">Selecione o pacote</div>
       <a class="sel-link" href="#valores">Entenda o que está incluso</a>
@@ -285,7 +294,7 @@ footer .col b{color:var(--orange);font-weight:600}
     <div class="ag-head">
       <div>
         <h2>Datas disponíveis</h2>
-        <p>Toque num fim de semana livre pra pré-reservar. A data fica segura por 24h até o sinal no Pix.</p>
+        <p>Toque numa data livre pra ver o valor e pré-reservar. A data fica segura por 24h até o sinal no Pix.</p>
       </div>
       <div class="ag-modes" id="agModes">
         <button class="on" data-m="fds">Fim de semana</button>
@@ -306,7 +315,9 @@ footer .col b{color:var(--orange);font-weight:600}
           <span><i style="background:var(--orange)"></i>Sua escolha</span>
           <span><i style="background:var(--amber-soft);border:1px solid var(--amber)"></i>Pré-reservado</span>
           <span><i style="background:var(--busy)"></i>Ocupado</span>
+          <span><i class="pkdot" style="margin-right:6px"></i>Pacote fechado ★</span>
         </div>
+        <div class="ag-pk" id="agPk"></div>
       </div>
       <div class="ag-box" id="agBox" aria-live="polite"></div>
     </div>
@@ -378,7 +389,7 @@ footer .col b{color:var(--orange);font-weight:600}
       <div class="sub">Caponga · 7 a 10 pessoas</div>
       <hr>
       <b style="font-size:.95rem">Fim de semana</b>
-      <div class="price" style="font-size:1.4rem">R$ 1.350</div>
+      <div class="price" style="font-size:1.4rem"><small>a partir de</small> <span data-apartir>R$ 1.350</span></div>
       <div class="sub">sexta, sábado e domingo</div>
       <ul class="checks">
         <li>Piscina com toboágua</li><li>Churrasqueira no deck</li><li>Quartos com ar-condicionado</li><li>Wi-Fi</li><li>Aceita pets</li>
@@ -389,39 +400,56 @@ footer .col b{color:var(--orange);font-weight:600}
 
   <section id="valores">
     <h2 class="center" style="font-size:1.7rem">Entenda os valores</h2>
-    <div class="cmp">
-      <div class="plan rec">
+    <p class="sub center" style="max-width:560px;margin:8px auto 0">Casa inteira só pra vocês, de 7 a 10 pessoas. O valor muda com a época do ano, e a reserva é feita com 30% no Pix.</p>
+    <div class="cmp cmp3">
+      <div class="plan" data-t="Baixa">
+        <h3>Baixa temporada</h3>
+        <div class="tag">MARÇO · MAIO · AGOSTO</div>
+        <div class="price"><span data-f="fds">R$ 1.350</span> <small>/ fim de semana</small></div>
+        <div class="sub">sexta a domingo<br>diária de segunda a quinta: <b style="white-space:nowrap" data-f="dia">R$ 500</b></div>
+      </div>
+      <div class="plan rec" data-t="Média">
         <span class="badge">Mais procurado</span>
-        <h3>Fim de semana</h3>
-        <div class="tag">SEXTA A DOMINGO</div>
-        <div class="price">R$ 1.350</div>
-        <div class="sub">reserva com 30% (R$ 405) no Pix</div>
-        <div class="q">O que você tem:</div>
-        <ul class="checks">
-          <li>Casa inteira só pra vocês</li>
-          <li>Piscina com toboágua</li>
-          <li>Deck com churrasqueira</li>
-          <li>Ar-condicionado nos quartos</li>
-          <li>Wi-Fi</li>
-          <li>Cozinha planejada completa</li>
-          <li>Pets liberados</li>
-          <li>Som liberado até 0h</li>
+        <h3>Média temporada</h3>
+        <div class="tag">FEV · ABR · JUN · SET A DEZ</div>
+        <div class="price"><span data-f="fds">R$ 1.500</span> <small>/ fim de semana</small></div>
+        <div class="sub">sexta a domingo<br>diária de segunda a quinta: <b style="white-space:nowrap" data-f="dia">R$ 650</b></div>
+      </div>
+      <div class="plan" data-t="Alta">
+        <h3>Alta temporada</h3>
+        <div class="tag">JANEIRO · JULHO · FIM DE DEZEMBRO</div>
+        <div class="price"><span data-f="fds">R$ 1.990</span> <small>/ fim de semana</small></div>
+        <div class="sub">sexta a domingo<br>diária de segunda a quinta: <b style="white-space:nowrap" data-f="dia">R$ 850</b></div>
+      </div>
+    </div>
+
+    <div class="cmp">
+      <div class="plan">
+        <h3>Pacotes fechados</h3>
+        <div class="tag">FERIADOS E DATAS ESPECIAIS</div>
+        <p class="sub" style="text-align:center;margin:0 0 6px">Nessas datas a casa é alugada só no pacote inteiro.</p>
+        <ul class="list pk-list" id="pkList">
+          <li><b>Natal</b><span>24/12 a 27/12 · R$ 2.500</span></li>
+          <li><b>Réveillon</b><span>30/12 a 03/01 · R$ 4.500</span></li>
+          <li><b>Carnaval</b><span>05/02 a 10/02 · R$ 3.500</span></li>
+          <li><b>Semana Santa</b><span>24/03 a 28/03 · R$ 2.400</span></li>
         </ul>
-        <div class="btns"><a class="btn btn-green" href="#agenda">Reservar</a><button class="btn btn-ghost" data-jump="0">Ver fotos</button></div>
+        <div class="btns" style="margin-top:20px"><a class="btn btn-green" href="#agenda">Ver datas livres</a><button class="btn btn-ghost" data-jump="0">Ver fotos</button></div>
       </div>
       <div class="plan">
         <h3>Como reservar</h3>
         <div class="tag">SIMPLES E RÁPIDO</div>
-        <div class="price" style="color:var(--fg)">R$ 405 <small>no Pix</small></div>
-        <div class="sub">30% pra garantir a data</div>
+        <div class="price" style="color:var(--fg)">30% <small>no Pix</small></div>
+        <div class="sub">pra garantir a data</div>
         <div class="q">Como funciona:</div>
         <ul class="checks">
-          <li>Escolhe a data livre no calendário</li>
-          <li>Paga 30% no Pix em até 24h</li>
+          <li>Escolhe a data livre no calendário e vê o valor na hora</li>
+          <li>A data fica segura por 24h</li>
+          <li>Paga 30% no Pix pelo WhatsApp</li>
           <li>O restante é acertado antes da entrada</li>
-          <li>Entrada e saída combinadas no WhatsApp</li>
+          <li>Feriadões (São José, Corpus Christi) seguem o valor de média temporada</li>
         </ul>
-        <div class="btns"><a class="btn btn-green" href="https://wa.me/5585986812394?text=Ol%C3%A1%21%20Vi%20o%20cat%C3%A1logo%20do%20S%C3%ADtio%20Pascoal%20e%20quero%20reservar%20um%20fim%20de%20semana.%20Tem%20data%20dispon%C3%ADvel%3F" target="_blank" rel="noopener">Tirar dúvida</a><a class="btn btn-ghost" href="https://maps.app.goo.gl/s3MJbn8Euj82oUGo6" target="_blank" rel="noopener">Ver no mapa</a></div>
+        <div class="btns"><a class="btn btn-green" href="https://wa.me/5585986812394?text=Ol%C3%A1%21%20Vi%20o%20cat%C3%A1logo%20do%20S%C3%ADtio%20Pascoal%20e%20tenho%20uma%20d%C3%BAvida." target="_blank" rel="noopener">Tirar dúvida</a><a class="btn btn-ghost" href="https://maps.app.goo.gl/s3MJbn8Euj82oUGo6" target="_blank" rel="noopener">Ver no mapa</a></div>
       </div>
     </div>
   </section>
@@ -516,11 +544,33 @@ document.querySelectorAll(".opt").forEach(o=>o.onclick=()=>{document.querySelect
  if(window.SPagenda)SPagenda.setModo(o.dataset.p);});
 $("copyBtn").onclick=()=>{const t="(85) 98681-2394";navigator.clipboard.writeText(t).then(()=>{$("copyBtn").textContent="Copiado"},()=>{const r=document.createRange();r.selectNodeContents($("fone"));const s=getSelection();s.removeAllRanges();s.addRange(r);});};
 
+// ===== valores: preenche a tabela com os preços do banco =====
+document.addEventListener("sp:precos",e=>{
+  const {TEMP,PAC,ok}=e.detail;if(!ok)return;
+  const brl=v=>"R$ "+Math.round(v).toLocaleString("pt-BR");
+  const pad=n=>String(n).padStart(2,"0"),br=d=>pad(d.getDate())+"/"+pad(d.getMonth()+1);
+  const hoje=new Date();hoje.setHours(0,0,0,0);
+  // usa o preço mais comum de cada temporada (ignora feriados)
+  document.querySelectorAll("#valores [data-t]").forEach(card=>{
+    const l=TEMP.filter(t=>t.nome===card.dataset.t&&t.b>=hoje);if(!l.length)return;
+    const t=l.sort((a,b)=>a.a-b.a)[0];
+    card.querySelector('[data-f="fds"]').textContent=brl(t.fds);
+    card.querySelector('[data-f="dia"]').textContent=brl(t.dia);
+  });
+  const pk=PAC.filter(p=>p.b>=hoje);
+  if(pk.length)document.getElementById("pkList").innerHTML=pk.map(p=>{
+    const n=Math.round((p.b-p.a)/864e5);
+    return "<li><b>"+p.nome.replace(/[<>&]/g,"")+"</b><span>"+br(p.a)+" a "+br(p.b)+" · "+n+(n===1?" noite":" noites")+" · "+brl(p.preco)+"</span></li>"}).join("");
+  const base=Math.min(...TEMP.filter(t=>t.b>=hoje).map(t=>t.fds));
+  if(isFinite(base))document.querySelectorAll("[data-apartir]").forEach(el=>el.textContent=brl(base));
+});
+
 // ===== agenda online (Supabase): datas livres de verdade =====
 (function(){
 const SB={url:"https://aqhorlgqnzibylrzravy.supabase.co",key:"sb_publishable_yiPvcmPlgjsMcE6fSx1Umg_jWl197B_"};
 const FONE_WA="https://wa.me/5585986812394";
-const PRECO_FDS=1350,MESES_MAX=12;
+const MESES_MAX=12;
+let TEMP=[],PAC=[],temPrecos=false;
 const SEMC=["dom","seg","ter","qua","qui","sex","sáb"],SEML=["domingo","segunda","terça","quarta","quinta","sexta","sábado"];
 const $=id=>document.getElementById(id);
 const pad=n=>String(n).padStart(2,"0");
@@ -544,6 +594,29 @@ async function rpc(fn,body){
   if(!r.ok){const e=new Error((j&&j.message)||"Erro");e.negocio=j&&j.code==="P0001";throw e}
   return j;
 }
+async function tabela(t){
+  const r=await fetch(SB.url+"/rest/v1/"+t+"?select=*",{headers:{apikey:SB.key}});
+  if(!r.ok)throw new Error(t);return r.json();
+}
+async function carregarPrecos(){
+  try{
+    const [t,p]=await Promise.all([tabela("temporadas"),tabela("pacotes")]);
+    TEMP=t.map(x=>({...x,a:parse(x.inicio),b:parse(x.fim),fds:+x.preco_fds,dia:+x.preco_diaria}));
+    PAC=p.map(x=>({...x,a:parse(x.entrada),b:parse(x.saida),preco:+x.preco})).sort((x,y)=>x.a-y.a);
+    temPrecos=true;
+  }catch(e){temPrecos=false}
+  document.dispatchEvent(new CustomEvent("sp:precos",{detail:{TEMP,PAC,ok:temPrecos}}));
+}
+// mesma regra do servidor: a faixa mais curta que cobre o dia vence
+function temporada(d){let m=null;for(const t of TEMP)if(d>=t.a&&d<=t.b&&(!m||(t.b-t.a)<(m.b-m.a)))m=t;return m||{nome:"Baixa",fds:1350,dia:500}}
+function pacoteDe(d){return PAC.find(p=>d>=p.a&&d<=p.b)}
+function pacoteExato(s){return s&&PAC.find(p=>+p.a===+s.a&&+p.b===+s.b)}
+function valor(s){
+  const pk=pacoteExato(s);if(pk)return pk.preco;
+  let t=0;for(let d=new Date(s.a);d<=s.b;d=add(d,1)){const tp=temporada(d);t+=fs(d)?tp.fds/3:tp.dia}
+  return Math.round(t);
+}
+function choquePacote(a,b){return PAC.find(p=>p.a<=b&&p.b>=a&&!(+p.a===+a&&+p.b===+b))}
 async function carregar(){
   $("agLoad").hidden=false;
   try{
@@ -573,7 +646,8 @@ function mesHTML(m,cls){
     if(st==="past")c+=" past";else if(st==="ocupado")c+=" busy";else if(st==="pre")c+=" pre";
     const a=sel?sel.a:pend,b=sel?sel.b:pend;
     if(a&&d>=a&&d<=b)c+=(+d===+a||+d===+b)?" sel":" in";
-    const lbl=SEML[d.getDay()]+", "+br(d)+(st==="ocupado"?" · ocupado":st==="pre"?" · pré-reservado":st==="past"?"":" · livre");
+    const pk=st!=="past"&&pacoteDe(d);if(pk)c+=" pk";
+    const lbl=SEML[d.getDay()]+", "+br(d)+(pk?" · pacote "+pk.nome:"")+(st==="ocupado"?" · ocupado":st==="pre"?" · pré-reservado":st==="past"?"":" · livre");
     h+='<button class="'+c+'" data-k="'+k+'" aria-label="'+lbl+'"'+(st==="livre"?"":" disabled")+'>'+i+'</button>';
   }
   return h+"</div></div>";
@@ -584,13 +658,16 @@ function render(){
   $("agPrev").disabled=+mes<=+mesMin;$("agNext").disabled=+mes>=+mesMax;
   [...document.querySelectorAll("#agModes button")].forEach(b=>b.classList.toggle("on",b.dataset.m===modo));
   $("agTip").textContent=modo==="fds"?"Toque num dia: seleciona sexta a domingo":pend?"Agora toque no dia da saída":"Toque no dia da entrada";
+  const vis=PAC.filter(p=>p.b>=hoje&&p.a<=add(new Date(mes.getFullYear(),mes.getMonth()+2,1),-1));
+  $("agPk").innerHTML=vis.map(p=>'<span><i class="pkdot"></i>'+esc(p.nome)+': '+br(p.a)+' a '+br(p.b)+' · '+brl(p.preco)+'</span>').join("");
   caixa();
 }
+function txtPeriodo(s){const dias=Math.round((s.b-s.a)/864e5)+1;return dias+(dias>1?" dias":" dia")+" · "+(dias-1)+((dias-1)===1?" noite":" noites")}
 function caixa(){
   const box=$("agBox");
   if(ok){
     box.innerHTML='<div class="ag-ok"><span class="eyebrow">Pré-reserva feita 🎉</span><h3>'+esc(ok.txtDatas)+'</h3>'+
-      '<p class="hint">Suas datas estão seguras até <b>'+esc(ok.ate)+'</b>. Manda a mensagem no WhatsApp pra receber a chave Pix do sinal'+(ok.fds?' de <b>'+brl(PRECO_FDS*.3)+'</b>':'')+'.</p>'+
+      '<p class="hint">Suas datas estão seguras até <b>'+esc(ok.ate)+'</b>. Manda a mensagem no WhatsApp pra receber a chave Pix do sinal'+(ok.valor?' de <b>'+brl(Math.round(ok.valor*.3))+'</b>':'')+'.</p>'+
       '<span class="code">'+esc(ok.codigo)+'</span></div>'+
       '<a class="btn btn-green" href="'+ok.wa+'" target="_blank" rel="noopener">Enviar no WhatsApp</a>'+
       '<button class="ag-link" id="agNova">Escolher outras datas</button>';
@@ -598,15 +675,16 @@ function caixa(){
   }
   if(!sel){
     box.innerHTML='<span class="eyebrow">Sua reserva</span><h3>Escolha as datas</h3><p class="hint">'+
-      (modo==="fds"?"Toque em qualquer dia de um fim de semana livre (verde) e a gente seleciona de sexta a domingo.":"Toque no dia da entrada e depois no dia da saída. O valor de outras datas é combinado no WhatsApp.")+'</p>'+
+      (modo==="fds"?"Toque em qualquer dia de um fim de semana livre (verde) e a gente seleciona de sexta a domingo.":"Toque no dia da entrada e depois no dia da saída. O valor aparece aqui na hora.")+'</p>'+
       (online?"":'<p class="ag-err">Não consegui carregar a agenda agora. Você ainda pode escolher a data e mandar no WhatsApp, que a gente confirma.</p>');
     return;
   }
-  const dias=Math.round((sel.b-sel.a)/864e5)+1,fd=ehFds(sel);
+  const pk=pacoteExato(sel),fd=ehFds(sel),tp=temporada(sel.a),val=temPrecos?valor(sel):null;
   const txt=SEML[sel.a.getDay()]+" "+br(sel.a)+" a "+SEML[sel.b.getDay()]+" "+br(sel.b);
+  const tipo=pk?"Pacote "+pk.nome:fd?"Fim de semana · "+tp.nome.toLowerCase().replace(/^(alta|média|baixa)$/,"temporada $1"):"Valor";
   box.innerHTML='<span class="eyebrow">Sua reserva</span><h3>'+txt.charAt(0).toUpperCase()+txt.slice(1)+'</h3>'+
-    '<ul class="ag-sum"><li><span>Período</span><b>'+dias+(dias>1?" dias":" dia")+'</b></li>'+
-    (fd?'<li><span>Fim de semana</span><b>'+brl(PRECO_FDS)+'</b></li><li><span>Sinal no Pix (30%)</span><b>'+brl(PRECO_FDS*.3)+'</b></li>':'<li><span>Valor</span><b>combinado no WhatsApp</b></li>')+'</ul>'+
+    '<ul class="ag-sum"><li><span>Período</span><b>'+txtPeriodo(sel)+'</b></li>'+
+    (val?'<li><span>'+esc(tipo)+'</span><b>'+brl(val)+'</b></li><li><span>Sinal no Pix (30%)</span><b>'+brl(Math.round(val*.3))+'</b></li>':'<li><span>Valor</span><b>combinado no WhatsApp</b></li>')+'</ul>'+
     '<form id="agForm" novalidate><label for="agNome">Seu nome</label><input id="agNome" autocomplete="name" maxlength="80" required>'+
     '<label for="agTel">WhatsApp com DDD</label><input id="agTel" type="tel" inputmode="tel" autocomplete="tel" placeholder="(85) 9 0000-0000" maxlength="20" required>'+
     '<p class="ag-err" id="agErr" hidden></p>'+
@@ -619,27 +697,38 @@ function caixa(){
     const nome=$("agNome").value.trim(),tel=$("agTel").value.replace(/\D/g,""),err=$("agErr");err.hidden=true;
     if(nome.length<2){err.textContent="Escreve seu nome, por favor.";err.hidden=false;$("agNome").focus();return}
     if(tel.length<10){err.textContent="Coloca o WhatsApp com DDD.";err.hidden=false;$("agTel").focus();return}
-    const base="Olá! Vim pelo site do Sítio Pascoal.\n• Datas: "+txt+" ("+dias+(dias>1?" dias":" dia")+")"+(fd?"\n• Fim de semana: "+brl(PRECO_FDS)+" · sinal "+brl(PRECO_FDS*.3):"")+"\n• Nome: "+nome+"\n• WhatsApp: "+$("agTel").value;
-    if(!online){window.open(FONE_WA+"?text="+encodeURIComponent(base+"\n\nEssas datas estão livres?"),"_blank","noopener");return}
+    const linhaValor=v=>v?"\n• "+tipo+": "+brl(v)+" · sinal "+brl(Math.round(v*.3)):"";
+    const base=v=>"Olá! Vim pelo site do Sítio Pascoal.\n• Datas: "+txt+" ("+txtPeriodo(sel)+")"+linhaValor(v)+"\n• Nome: "+nome+"\n• WhatsApp: "+$("agTel").value;
+    if(!online){window.open(FONE_WA+"?text="+encodeURIComponent(base(val)+"\n\nEssas datas estão livres?"),"_blank","noopener");return}
     const btn=$("agBtn");btn.disabled=true;btn.textContent="Reservando…";
     try{
       const r=await rpc("pre_reservar",{p_entrada:ymd(sel.a),p_saida:ymd(sel.b),p_nome:nome,p_telefone:tel,p_obs:"Pelo site"});
       const row=r&&r[0];const ate=new Date(row.expira_em).toLocaleString("pt-BR",{timeZone:"America/Fortaleza",weekday:"long",day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});
-      ok={codigo:row.codigo,ate,fds:fd,txtDatas:txt.charAt(0).toUpperCase()+txt.slice(1),
-        wa:FONE_WA+"?text="+encodeURIComponent(base.replace("Vim pelo site do Sítio Pascoal.","Fiz uma pré-reserva no site do Sítio Pascoal.")+"\n• Código: "+row.codigo+"\n\nPode me mandar a chave Pix do sinal?")};
+      const v=row.valor!=null?+row.valor:val;
+      ok={codigo:row.codigo,ate,valor:v,txtDatas:txt.charAt(0).toUpperCase()+txt.slice(1),
+        wa:FONE_WA+"?text="+encodeURIComponent(base(v).replace("Vim pelo site do Sítio Pascoal.","Fiz uma pré-reserva no site do Sítio Pascoal.")+"\n• Código: "+row.codigo+"\n\nPode me mandar a chave Pix do sinal?")};
       await carregar();
     }catch(x){
       btn.disabled=false;btn.textContent="Pré-reservar estas datas";
       err.textContent=x.negocio?x.message:"Não consegui reservar agora. Tenta de novo ou chama no WhatsApp.";err.hidden=false;
-      if(x.negocio&&/reservad/.test(x.message)){sel=null;carregar()}
+      if(x.negocio&&/reservad|pacote/.test(x.message)){sel=null;carregarPrecos().then(carregar)}
     }
   };
 }
 function clicar(k){
   const d=parse(k);if(estado(d)!=="livre")return;ok=null;
+  // dia de pacote fechado: seleciona o pacote inteiro
+  const pk=pacoteDe(d);
+  if(pk){
+    pend=null;
+    if(pk.a<hoje||!livre(pk.a,pk.b)){sel=null;render();$("agTip").textContent="O pacote "+pk.nome+" já tem dia reservado.";return}
+    sel={a:pk.a,b:pk.b};render();irCaixa();return;
+  }
   if(modo==="fds"&&!pend){
     if(!fs(d)){modo="outra";pend=d;sel=null;render();return}
     const w=fimDeSemana(d);
+    const cp=choquePacote(w.a,w.b);
+    if(cp){modo="outra";pend=d;sel=null;render();$("agTip").textContent="Esse fim de semana encosta no pacote "+cp.nome+". Escolha a saída.";return}
     if(w.a<hoje||!livre(w.a,w.b)){
       const a=w.a<hoje?hoje:w.a;
       if(livre(a,w.b)){sel={a,b:w.b}}else{modo="outra";pend=d;sel=null;$("agTip").textContent="Esse fim de semana tem dia ocupado. Escolha a entrada e a saída.";render();return}
@@ -649,6 +738,8 @@ function clicar(k){
   if(!pend){pend=d;sel=null;render();return}
   let a=pend,b=d;if(b<a)[a,b]=[b,a];
   if(!livre(a,b)){pend=d;sel=null;render();$("agTip").textContent="Tem dia ocupado no meio. Escolha outra saída.";return}
+  const cp=choquePacote(a,b);
+  if(cp){pend=d;sel=null;render();$("agTip").textContent=cp.nome+" é pacote fechado ("+br(cp.a)+" a "+br(cp.b)+"). Escolha outra saída.";return}
   if((b-a)/864e5>14){pend=d;sel=null;render();$("agTip").textContent="Máximo de 15 dias. Escolha de novo.";return}
   sel={a,b};pend=null;render();irCaixa();
 }
@@ -658,8 +749,8 @@ $("agPrev").onclick=()=>{mes=new Date(mes.getFullYear(),mes.getMonth()-1,1);rend
 $("agNext").onclick=()=>{mes=new Date(mes.getFullYear(),mes.getMonth()+1,1);render()};
 function setModo(m){modo=m;pend=null;if(m==="fds"&&sel&&!ehFds(sel))sel=null;render()}
 document.querySelectorAll("#agModes button").forEach(b=>b.onclick=()=>setModo(b.dataset.m));
-window.SPagenda={setModo};
-render();carregar();
+window.SPagenda={setModo,temporada,brl,parse};
+render();carregarPrecos().then(carregar);
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&!ok)carregar()});
 })();
 </script>
