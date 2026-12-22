@@ -1,0 +1,26 @@
+# Consulta a agenda uma vez por dia para o banco gratuito não pausar por falta de uso.
+# Só lê as datas ocupadas (a mesma consulta pública que o site faz).
+name: Agenda acordada
+on:
+  schedule:
+    - cron: "17 9 * * *" # 6h17 no Ceará
+  workflow_dispatch:
+permissions:
+  actions: write
+jobs:
+  visita:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Consultar a agenda
+        run: |
+          curl --fail --silent --show-error --max-time 30 --retry 4 --retry-delay 15 --retry-all-errors \
+            -H "apikey: sb_publishable_yiPvcmPlgjsMcE6fSx1Umg_jWl197B_" -H "Content-Type: application/json" \
+            -d "{\"p_de\":\"$(date +%F)\",\"p_ate\":\"$(date -d '+60 days' +%F)\"}" \
+            https://aqhorlgqnzibylrzravy.supabase.co/rest/v1/rpc/datas_ocupadas > /dev/null
+          echo "Agenda respondeu."
+      # o GitHub desliga tarefas agendadas depois de 60 dias sem mudança no repositório
+      - name: Manter esta tarefa ligada
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/agenda-acordada.yml/enable"
