@@ -238,11 +238,12 @@ function escolher(a,b){
   modo=ehFds(sel)?"fds":"outra";render();
   ($(matchMedia("(min-width:901px)").matches?"agenda":"agBox")).scrollIntoView();
 }
+function aberto(p){return p.a>=hoje&&p.a<new Date(mesMax.getFullYear(),mesMax.getMonth()+1,1)}
 function pronta(){return online&&temPrecos}
 function proximas(){
   const el=$("prox");
   if(!pronta()){el.innerHTML='<p class="vazio">Não consegui carregar as datas agora. Chame no WhatsApp que a gente confirma.</p>';return}
-  const l=PAC.filter(p=>p.a>=hoje&&livre(p.a,p.b)).map(p=>({a:p.a,b:p.b,t:"Pacote de "+p.nome}));
+  const l=PAC.filter(p=>aberto(p)&&livre(p.a,p.b)).map(p=>({a:p.a,b:p.b,t:"Pacote de "+p.nome}));
   const lim=add(new Date(mesMax.getFullYear(),mesMax.getMonth()+1,1),-3);let n=0;
   for(let d=add(hoje,(5-hoje.getDay()+7)%7);d<=lim&&n<4;d=add(d,7)){const s={a:d,b:add(d,2)};if(livre(s.a,s.b)&&!choquePacote(s.a,s.b)){l.push({...s,t:"Sexta a domingo"});n++}}
   l.sort((x,y)=>x.a-y.a);
@@ -261,7 +262,7 @@ function tabelas(){
   const min=Math.min(...TEMP.filter(t=>t.b>=hoje).map(t=>t.fds));
   if(isFinite(min))document.querySelectorAll("[data-apartir]").forEach(e=>e.textContent=brl(min));
   const ul=$("pkList");ul.innerHTML="";
-  PAC.filter(p=>p.a>=hoje).forEach(p=>{
+  PAC.filter(aberto).forEach(p=>{
     const li=document.createElement("li"),n=Math.round((p.b-p.a)/864e5);
     li.innerHTML="<span><b>"+esc(p.nome)+"</b><small>"+porExtenso(p)+" · <span class=nq>"+n+(n===1?" noite":" noites")+"</span></small></span><strong>"+brl(p.preco)+"</strong>";
     if(online){
