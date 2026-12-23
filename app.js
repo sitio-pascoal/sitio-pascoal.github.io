@@ -98,10 +98,9 @@ function valor(s){
   let t=0;for(let d=new Date(s.a);d<=s.b;d=add(d,1)){const tp=temporada(d);t+=fs(d)?tp.fds/3:tp.dia}
   return Math.round(t);
 }
-// No Pix: 5% de desconto pagando o sinal (30% do valor com desconto) e 15% pagando tudo de uma vez. O painel (admin.html) faz a mesma conta.
-function noPix(v){return Math.round(v*.95)}
-function sinal(v){return Math.round(noPix(v)*.3)}
+// No Pix: 15% de desconto. Para fechar o contrato, antes de receber a chave, a pessoa paga 30% primeiro (escolha do dono, 23/12/2026). O painel (admin.html) faz a mesma conta.
 function avista(v){return Math.round(v*.85)}
+function trinta(v){return Math.round(v*.3)}
 // No cartão de crédito: valor cheio, sem juros até 3x e com juros de 4x a 9x (escolha do dono, 23/12/2026).
 // JUROS: acréscimo total de cada parcelamento, em %. Ex.: {4:8,5:9.5}. Sem a taxa, a Vic diz só "com juros" e o valor é confirmado no WhatsApp.
 const VEZES=3,MAXV=9,JUROS={},brlc=v=>"R$ "+v.toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -125,83 +124,60 @@ function livre(a,b){for(let d=new Date(a);d<=b;d=add(d,1))if(estado(d)!=="livre"
 function fimDeSemana(d){const dw=d.getDay();const sexta=add(d,dw===5?0:dw===6?-1:-2);return{a:sexta,b:add(sexta,2)}}
 
 
-function mesHTML(m,cls){
+function mesHTML(m){
   const ini=new Date(m.getFullYear(),m.getMonth(),1),n=new Date(m.getFullYear(),m.getMonth()+1,0).getDate();
-  let h='<div class="ag-m '+cls+'"><h3>'+(s=>s.charAt(0).toUpperCase()+s.slice(1))(ini.toLocaleDateString("pt-BR",{month:"long",year:"numeric"}))+'</h3><div class="ag-g">';
+  let h='<div class="ag-g">';
   SEMC.forEach((s,i)=>h+='<div class="wd'+([5,6,0].includes(i)?" fs":"")+'">'+s+'</div>');
   for(let i=0;i<ini.getDay();i++)h+='<span class="d empty"></span>';
   for(let i=1;i<=n;i++){
     const d=new Date(m.getFullYear(),m.getMonth(),i),st=estado(d),k=ymd(d);
     let c="d";if(fs(d))c+=" fs";if(+d===+hoje)c+=" today";
-    if(st==="past")c+=" past";else if(st==="ocupado")c+=" busy";else if(st==="pre")c+=" pre";
+    if(st==="past")c+=" past";else if(st!=="livre")c+=" busy";
     const a=sel?sel.a:pend,b=sel?sel.b:pend;
     if(a&&d>=a&&d<=b)c+=(+d===+a||+d===+b)?" sel":" in";
     const pk=st!=="past"&&pacoteDe(d);if(pk)c+=" pk";
-    const lbl=SEML[d.getDay()]+", "+br(d)+(pk?" · pacote "+pk.nome:"")+(st==="ocupado"?" · ocupado":st==="pre"?" · pré-reservado":st==="past"?"":" · livre");
-    h+='<button class="'+c+'" data-k="'+k+'" aria-label="'+lbl+'"'+(st==="livre"?"":" disabled")+'>'+i+'</button>';
+    const lbl=SEML[d.getDay()]+", "+br(d)+(pk?" · pacote "+pk.nome:"")+(st==="past"?"":st==="livre"?" · livre":" · ocupado");
+    h+='<button class="'+c+'" data-k="'+k+'" aria-label="'+lbl+'"'+(a&&d>=a&&d<=b?' aria-pressed="true"':'')+(st==="livre"?"":" disabled")+'>'+i+'</button>';
   }
-  return h+"</div></div>";
+  return h+"</div>";
 }
-function render(){
+// aviso: por que o toque não valeu; aparece embaixo do calendário, junto do botão Reservar
+function render(aviso){
   if(!temCal)return;
-  const m2=new Date(mes.getFullYear(),mes.getMonth()+1,1);
-  $("agMonths").innerHTML=mesHTML(mes,"m1")+mesHTML(m2,"m2");
+  $("agMes").textContent=(s=>s.charAt(0).toUpperCase()+s.slice(1))(mes.toLocaleDateString("pt-BR",{month:"long",year:"numeric"}));
+  $("agMonths").innerHTML=mesHTML(mes);
   $("agPrev").disabled=+mes<=+mesMin;$("agNext").disabled=+mes>=+mesMax;
-  $("agTip").textContent=pend?"Escolha quantos dias, ou toque na saída":sel?"Quer mudar? Toque em outro dia":"Toque no dia da entrada";
-  caixa();
+  const pk=pacoteExato(sel),n=sel&&Math.round((sel.b-sel.a)/864e5)+1;
+  $("agBox").innerHTML=sel?"<b>"+(pk?"Pacote de "+esc(pk.nome)+": ":"")+(n>1?porExtenso(sel):sel.a.getDate()+" de "+MESL[sel.a.getMonth()])+"</b><span>"+(n>1?n+" dias, "+(n-1)+(n===2?" noite":" noites"):"1 dia, sem pernoite")+(pk?". É alugado só inteiro":"")+"</span>":
+    aviso?"<span>"+esc(aviso)+"</span>":pend?"<b>"+pend.getDate()+" de "+MESL[pend.getMonth()]+"</b><span>Agora toque nos outros dias, ou no dia da saída</span>":"<span>Toque nos dias que você quer ficar</span>";
+  $("agOk").disabled=!sel;$("agLimpa").hidden=!sel&&!pend;
 }
-function txtPeriodo(s){const dias=Math.round((s.b-s.a)/864e5)+1;return dias>1?dias+" dias · "+(dias-1)+(dias===2?" noite":" noites"):"1 dia, sem pernoite"}
-const titulo=a=>'<h3>'+SEML[a.getDay()].replace(/^./,c=>c.toUpperCase())+" "+br(a)+': quantos dias?</h3>';
-// as quantidades de dias a partir da entrada, até onde a agenda está livre; o valor só aparece no fim da conversa (pedido do dono, 23/12/2026)
-function opcoes(a){
-  if(pacoteDe(a))return"";let h="",n=2;
-  for(;n<=7;n++){
-    const b=add(a,n-1);if(b>fimAgenda||!livre(a,b)||choquePacote(a,b))break;
-    h+='<button type="button" data-fim="'+ymd(b)+'" aria-pressed="'+!!(sel&&+sel.b===+b)+'"><b>'+n+' dias</b><span>até '+SEMC[b.getDay()]+" "+br(b)+"</span></button>";
-  }
-  return h&&'<div class="ag-op">'+h+'</div><p class="hint">'+(n>7?"Para ficar mais tempo, toque no dia da saída no calendário.":"O dia seguinte já está reservado ou é de pacote de feriado.")+"</p>";
-}
-function caixa(){
-  const box=$("agBox");
-  if(!sel){
-    const o=pend?opcoes(pend):"";
-    box.innerHTML=pend?titulo(pend)+(o||'<p class="hint">O dia seguinte não está livre. Para ficar só esse dia, toque nele de novo.</p>'):'<p class="hint">Toque no dia da entrada e depois no dia da saída.</p>';
-    return;
-  }
-  const pk=pacoteExato(sel);
-  const txt=SEML[sel.a.getDay()]+" "+br(sel.a)+" a "+SEML[sel.b.getDay()]+" "+br(sel.b);
-  const o=pk?"":opcoes(sel.a);
-  box.innerHTML=(o&&titulo(sel.a)+o)+'<h3'+(o?' class="ag-qt"':'')+'>'+(pk?"Pacote de "+esc(pk.nome):txt.charAt(0).toUpperCase()+txt.slice(1))+'</h3>'+
-    '<ul class="ag-sum"><li><span>'+(pk?txt:"Período")+'</span><b>'+txtPeriodo(sel)+'</b></li></ul>'+
-    '<button type="button" class="ag-link" id="agLimpa">Limpar escolha</button>';
-  $("agLimpa").onclick=()=>{sel=null;pend=null;mudou()};
-}
-// a escolha mudou no calendário: a Vic troca os botões de baixo
-function mudou(){render();if(window.VIC)VIC.marcou(marcada())}
 function marcada(){if(!sel)return null;const pk=pacoteExato(sel);return{...sel,nome:pk&&pk.nome,v:valor(sel)}}
 // a data tocada vai junto no endereço da página da Vic
 function reservarData(s){location.href="vic.html?entrada="+ymd(s.a)+"&saida="+ymd(s.b)}
 function clicar(k){
   const d=parse(k);if(estado(d)!=="livre")return;
-  const nao=(t,p)=>{pend=p||null;sel=null;mudou();$("agTip").textContent=t};
+  const nao=(t,p)=>{pend=p||null;sel=null;render(t)};
   // dia de pacote fechado: marca o pacote inteiro
   const pk=pacoteDe(d);
   if(pk){
     if(pk.a<hoje||!livre(pk.a,pk.b))return nao("O pacote de "+pk.nome+" já tem dia reservado.");
-    pend=null;sel={a:pk.a,b:pk.b};mudou();$("agTip").textContent=pk.nome+" é alugado só no pacote inteiro.";return irCaixa();
+    pend=null;sel={a:pk.a,b:pk.b};return render();
   }
-  if(!pend){pend=d;sel=null;mudou();return irCaixa()}
-  let a=pend,b=d;if(b<a)[a,b]=[b,a];
+  // tocando um por um (12, 13, 14) os dias vão somando; um dia de dentro encurta; um dia solto recomeça
+  let a=pend,b=d;
+  if(!pend&&sel&&!pacoteExato(sel)){if(+d===+add(sel.b,1)||d>sel.a&&d<=sel.b)a=sel.a;else if(+d===+add(sel.a,-1)){a=d;b=sel.b}}
+  if(!a){pend=d;sel=null;return render()}
+  if(b<a)[a,b]=[b,a];
   if(!livre(a,b))return nao("Tem dia ocupado no meio. Escolha outra saída.",d);
   const cp=choquePacote(a,b);
   if(cp)return nao(cp.nome+" é pacote fechado ("+br(cp.a)+" a "+br(cp.b)+"). Escolha outra saída.",d);
   if((b-a)/864e5>30)return nao("São até 31 dias por reserva. Escolha de novo.",d);
-  sel={a,b};pend=null;mudou();irCaixa();
+  sel={a,b};pend=null;render();
 }
-function irCaixa(){setTimeout(()=>$("agBox").scrollIntoView({behavior:"smooth",block:"nearest"}),60)}
 if(temCal){
-$("agMonths").addEventListener("click",e=>{const b=e.target.closest("button.d");if(b&&!b.disabled)clicar(b.dataset.k)});
-$("agBox").addEventListener("click",e=>{const b=e.target.closest("[data-fim]");if(!b)return;const f=parse(b.dataset.fim);sel={a:sel?sel.a:pend,b:f};pend=null;mudou();const n=$("agBox").querySelector('[data-fim="'+b.dataset.fim+'"]');if(n)n.focus({preventScroll:true})});
+$("agMonths").addEventListener("click",e=>{const b=e.target.closest("button.d");if(!b||b.disabled)return;const k=b.dataset.k;clicar(k);const n=$("agMonths").querySelector('[data-k="'+k+'"]');if(n)n.focus({preventScroll:true})});
+$("agLimpa").onclick=()=>{sel=pend=null;render()};
 $("agPrev").onclick=()=>{mes=new Date(mes.getFullYear(),mes.getMonth()-1,1);render()};
 $("agNext").onclick=()=>{mes=new Date(mes.getFullYear(),mes.getMonth()+1,1);render()};
 }
@@ -232,14 +208,14 @@ if(temLista)$("maisDatas").onclick=()=>{const n=mostrar;mostrar+=8;proximas();co
 
 // o que a Vic (vic.js) usa da agenda
 const comValor=s=>({...s,v:valor(s)});
-window.AGENDA={hoje,fim:fimAgenda,brl,noPix,sinal,avista,parcela,VEZES,MAXV,valor,livre,porExtenso,pronta,mais:add,
+window.AGENDA={hoje,fim:fimAgenda,brl,avista,trinta,parcela,VEZES,MAXV,valor,livre,porExtenso,pronta,mais:add,
   mesNome:d=>MESL[d.getMonth()],umDia:d=>d.getDate()+" de "+MESL[d.getMonth()],
   ver:(a,b)=>a>=hoje&&b<=fimAgenda&&livre(a,b)&&!choquePacote(a,b)?comValor({a,b}):null,
   semana:d=>fs(d)?fimDeSemana(d):null,
   pacotes:()=>PAC.filter(aberto).map(p=>({a:p.a,b:p.b,nome:p.nome,v:p.preco,livre:livre(p.a,p.b)})),
   fds(de,ate,n){const l=[],f=ate||add(fimAgenda,-2);for(let d=add(de,(5-de.getDay()+7)%7);d<=f&&d<=add(fimAgenda,-2)&&l.length<n;d=add(d,7)){const s={a:d,b:add(d,2)};if(livre(s.a,s.b)&&!choquePacote(s.a,s.b))l.push(comValor(s))}return l},
   reservar:preReservar,recarregar:()=>carregar(true),
-  marcada,entrada:()=>sel?sel.a:pend,feita(){sel=null;pend=null;carregar()},
+  marcada,feita(){sel=null;pend=null;carregar()},
   // deixa o calendário pronto: s={a,b} marca os dias, s={a} só a entrada, vazio limpa; m escolhe o mês
   marcar(s,m){
     sel=s&&s.b?{a:s.a,b:s.b}:null;pend=s&&!s.b?s.a:null;const d=m||s&&s.a;

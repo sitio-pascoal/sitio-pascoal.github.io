@@ -21,7 +21,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=Figtree:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="estilo.css?v=13">
+<link rel="stylesheet" href="estilo.css?v=14">
 </head>
 <body class="so-vic">
 <main class="vic" id="vic">
@@ -30,30 +30,35 @@
     <ol class="vs-passos" id="vPassos" hidden><li>Nome</li><li>Dias</li><li>Detalhes</li><li>Pagamento</li></ol>
     <div class="vs-log" id="vLog" role="log" aria-live="polite" tabindex="0" aria-label="Conversa"></div>
     <div class="vs-q" id="vQ"></div>
-    <form class="vs-f" id="vF"><label class="sr" for="vIn">Sua mensagem</label><input id="vIn" autocomplete="off" maxlength="200" enterkeyhint="send"><button aria-label="Enviar">➤</button></form>
-  </div>
-  <!-- calendário que a Vic coloca dentro da conversa -->
-  <div hidden>
-    <div class="vcard" id="vCal">
-      <div class="ag-cal">
-        <div class="ag-nav">
-          <button type="button" id="agPrev" aria-label="Mês anterior">‹</button>
-          <span id="agTip" aria-live="polite"></span>
-          <button type="button" id="agNext" aria-label="Próximo mês">›</button>
-        </div>
-        <div class="ag-months" id="agMonths"></div>
-        <div class="ag-load" id="agLoad">Carregando as datas…</div>
-        <div class="ag-leg">
-          <span><i class="l-livre"></i>Livre</span>
-          <span><i class="l-sel"></i>Sua escolha</span>
-          <span><i class="l-pk"></i>Pacote de feriado</span>
-          <span><i class="l-ocup"></i>Ocupado</span>
-        </div>
-      </div>
-      <div class="ag-box" id="agBox" aria-live="polite"></div>
-    </div>
+    <form class="vs-f" id="vF"><label class="sr" for="vIn">Sua mensagem</label><input id="vIn" placeholder="Escreva sua mensagem" autocomplete="off" maxlength="200" enterkeyhint="send"><button aria-label="Enviar">➤</button></form>
   </div>
 </main>
+
+<!-- calendário que abre na tela quando a pessoa toca no calendariozinho da conversa -->
+<dialog class="cald" id="calD" aria-labelledby="calT">
+  <div class="cald-in">
+    <div class="cald-top"><h2 id="calT">Escolha os dias</h2><button type="button" id="calX" aria-label="Fechar calendário">✕</button></div>
+    <div class="ag-cal">
+      <div class="ag-nav">
+        <button type="button" id="agPrev" aria-label="Mês anterior">‹</button>
+        <h3 id="agMes" aria-live="polite"></h3>
+        <button type="button" id="agNext" aria-label="Próximo mês">›</button>
+      </div>
+      <div id="agMonths"></div>
+      <div class="ag-load" id="agLoad">Carregando as datas…</div>
+      <div class="ag-leg">
+        <span><i class="l-livre"></i>Livre</span>
+        <span><i class="l-sel"></i>Sua escolha</span>
+        <span><i class="l-pk"></i>Pacote de feriado</span>
+        <span><i class="l-ocup"></i>Ocupado</span>
+      </div>
+    </div>
+    <div class="cald-pe">
+      <div class="cald-linha"><div class="ag-box" id="agBox" aria-live="polite"></div><button type="button" class="ag-link" id="agLimpa" hidden>Limpar</button></div>
+      <button type="button" class="btn btn-p" id="agOk" disabled>Reservar</button>
+    </div>
+  </div>
+</dialog>
 
 <dialog class="lb" id="lb" aria-label="Foto em tela cheia">
   <button class="x" id="lbX" aria-label="Fechar">✕</button>
@@ -62,7 +67,7 @@
   <button class="seta r" id="lbN" aria-label="Próxima foto">›</button>
 </dialog>
 
-<script src="app.js?v=18"></script>
-<script src="vic.js?v=12"></script>
+<script src="app.js?v=19"></script>
+<script src="vic.js?v=13"></script>
 </body>
 </html>
