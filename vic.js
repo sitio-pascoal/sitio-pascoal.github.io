@@ -216,6 +216,7 @@ function linhasPag(p,v){
   const t=A.avista(v),e=A.trinta(t);return["Pagamento: Pix","Desconto de 15%: "+brl(v-t),"Total no Pix: "+brl(t),"30% primeiro, antes da chave: "+brl(e),"Restante: "+brl(t-e)];
 }
 const pagCurto=(p,v)=>p[0]==="c"?"no cartão em "+p[1]+"x"+(+p[1]>VEZES?" com juros":" de "+A.parcela(v,+p[1])):"no Pix";
+const MAPA="https://maps.app.goo.gl/s3MJbn8Euj82oUGo6";
 // o resumo que vai para o WhatsApp
 function pedido(s,f,r,v){
   const dia=d=>DIAS[d.getDay()]+" "+data(d)+"/"+d.getFullYear();
@@ -224,6 +225,7 @@ function pedido(s,f,r,v){
     ...(s.nome?["Pacote: "+s.nome]:[]),"Entrada: "+dia(s.a),"Saída: "+dia(s.b),"Total: "+periodo(s),"Pessoas: "+f.pess,"Pegar a chave: "+f.dia+", "+f.hora,"",
     "*Valor da casa: "+brl(v)+"*",...linhasPag(f.pag,v)];
   if(perguntas.length)l.push("","Dúvidas: "+perguntas.join(" / "));
+  l.push("","*Localização do sítio*","Praia da Caponga, Cascavel, CE",MAPA);
   l.push("",f.pag[0]==="c"?"Como faço para pagar no cartão?":"Pode me mandar a chave Pix?");
   return WA+encodeURIComponent(l.join("\n"));
 }
@@ -237,7 +239,7 @@ async function envia(){
     feita=pedido(s,f,r,v);A.feita();perguntas=[];zera();espera("menu");etapa(4);
     // o navegador pode não deixar abrir sozinho; o botão verde faz o mesmo
     const j=window.open(feita,"_blank");if(j)j.opener=null;
-    depois=()=>vic("Prontinho, "+primeiro()+"! 🎉 Sua data está segura até "+r.ate+".\nCódigo: "+r.codigo+"\n\nA mensagem com os seus dados, os dias, os valores e o horário da chave já está pronta. "+(j?"Se o WhatsApp não abriu, toca no botão verde.":"Toca no botão verde para abrir o WhatsApp.")+" Lá é só apertar em enviar, e a gente te passa como pagar "+(f.pag[0]==="c"?pagCurto(f.pag,v):"os 30% no Pix, "+brl(A.trinta(A.avista(v))))+".",{b:[ENVIADO()]});
+    depois=()=>vic("Prontinho, "+primeiro()+"! 🎉 Sua data está segura até "+r.ate+".\nCódigo: "+r.codigo+"\n\nA mensagem com os seus dados, os dias, os valores, o horário da chave e a localização do sítio já está pronta. "+(j?"Se o WhatsApp não abriu, toca no botão verde.":"Toca no botão verde para abrir o WhatsApp.")+" Lá é só apertar em enviar, e a gente te passa como pagar "+(f.pag[0]==="c"?pagCurto(f.pag,v):"os 30% no Pix, "+brl(A.trinta(A.avista(v))))+".",{b:[ENVIADO()]});
   }catch(x){
     const m=x.message;
     if(!x.negocio)depois=()=>{espera("reenvia");vic("Não consegui enviar agora. 😕 Pode ser a internet. Seus dados estão guardados. Quer que eu tente de novo?",{l:[{t:"Tentar de novo",f:()=>envia()},ZAP("Pedir direto no WhatsApp","Quero reservar "+dt(s)+", para "+f.pess+(f.pess>1?" pessoas":" pessoa")+". Quero pegar a chave "+f.no+", às "+f.hora+". Meu WhatsApp é "+foneBonito(f.tel)+" e meu e-mail é "+f.mail+". Vou pagar "+pagCurto(f.pag,s.v)+".")]})};
@@ -266,7 +268,7 @@ const carros=curta("O sítio tem vaga para 7 carros. 🚗 E o terreno é murado.
 const cozinha=curta("A cozinha é completa: fogão, geladeira, bebedouro e bancada com banquetas. Ela fica junto da sala.",FOTO);
 const lazer=curta("Tem piscina com toboágua, bem do lado do deck. 🏊\nNo deck de madeira, lá no alto, ficam a churrasqueira e uma mesa grande para a turma toda. 🍖 E ainda tem a varanda coberta.",FOTO);
 const regras=curta("As regras são poucas:\n\n• A casa recebe de 7 a 10 pessoas.\n• Pets são bem-vindos. 🐾\n• Som e festa são liberados, com som alto só até meia-noite. 🎶\n• Nos feriados, a casa é alugada só no pacote inteiro.\n• O horário de entrada e de saída é combinado pelo WhatsApp.");
-const local=curta("Fica na Praia da Caponga, em Cascavel, Ceará. De carro, são uns 5 minutinhos até o mar. 🌊",[{t:"Abrir no Google Maps",href:"https://maps.app.goo.gl/s3MJbn8Euj82oUGo6"}]);
+const local=curta("Fica na Praia da Caponga, em Cascavel, Ceará. De carro, são uns 5 minutinhos até o mar. 🌊",[{t:"Abrir no Google Maps",href:MAPA}]);
 const PERGUNTA=/\?|^(e )?(qual|quais|quant[oa]s?|como|onde|quem|quando|por ?que|sera|tem|teria|pode|posso|aceita\w*|da (pra|para)|precisa|preciso|o que|queria saber|gostaria de saber|me (diz|fala|explica))\b/;
 function naoSei(t){
   if(!PERGUNTA.test(limpa(t))&&t.length<40&&(!perdida++||!/[a-z]{3}/i.test(t)))return vic("Desculpa, não entendi. 😅 Pode me escrever de outro jeito?");
