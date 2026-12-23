@@ -47,8 +47,8 @@ function menu(t){
 const semAgenda=()=>vic("Não consegui abrir a agenda agora. 😕 Me chama no WhatsApp que a gente confirma a data e o valor.",[ZAP("Perguntar no WhatsApp","Quero saber as datas livres."),VOLTA]);
 // "8 a 10 de janeiro", ou só "8 de janeiro" quando é um dia
 const dt=s=>+s.a===+s.b?A.umDia(s.a):A.porExtenso(s);
-const linha=s=>dt(s)+" · "+brl(s.v);
-const opData=s=>({t:linha(s),c:"wide",f:()=>proposta(s)});
+// nos botões vai só a data: o valor a Vic diz depois que a pessoa escolhe os dias
+const opData=s=>({t:dt(s),c:"wide",f:()=>proposta(s)});
 const noites=s=>{const n=Math.round((s.b-s.a)/864e5);return n?n+(n>1?" noites":" noite"):"sem pernoite"};
 const OUTROS={t:"Quero outros dias",f:()=>pedeDias()};
 function pedeData(pre){
@@ -65,7 +65,7 @@ function datas(de,ate,titulo){
   if(!pausa)espera("datas","Ex.: 10 a 12 de janeiro");
   const l=A.fds(de||A.hoje,ate,4);
   if(!l.length)return vic((titulo?"Em "+titulo+" não":"Não")+" achei fim de semana livre. Se quiser dias de semana, me escreve a entrada e a saída.",[...(titulo?[{t:"Ver os próximos livres",c:"wide",f:()=>datas()}]:[]),OUTROS,VOLTA]);
-  vic((titulo?"Em "+titulo+", estes":"Estes")+" fins de semana estão livres, de sexta a domingo. O valor é da casa inteira. Qual fica melhor?",[...l.map(opData),OUTROS,{t:"Feriados",f:()=>pacotes()},VOLTA]);
+  vic((titulo?"Em "+titulo+", estes":"Estes")+" fins de semana estão livres, de sexta a domingo. Escolhe um que eu te digo o valor.",[...l.map(opData),OUTROS,{t:"Feriados",f:()=>pacotes()},VOLTA]);
 }
 function pacotes(so){
   if(!A.pronta())return semAgenda();
@@ -74,7 +74,7 @@ function pacotes(so){
   const livres=l.filter(p=>p.livre),oc=l.filter(p=>!p.livre).map(p=>p.nome);
   if(so&&l.length===1&&livres.length)return proposta(livres[0]);
   if(!livres.length)return vic((oc.length>1?"Esses pacotes já estão reservados":"O pacote de "+oc[0]+" já está reservado")+". 😕 Quer ver outra data?",[DATAS,{t:"Outros feriados",f:()=>pacotes()},VOLTA]);
-  vic("Nos feriados a casa é alugada só no pacote inteiro."+(oc.length?" Já reservado: "+oc.join(", ")+".":"")+" Estes estão livres:",[...livres.map(p=>({t:p.nome+" · "+linha(p),c:"wide",f:()=>proposta(p)})),VOLTA]);
+  vic("Nos feriados a casa é alugada só no pacote inteiro."+(oc.length?" Já reservado: "+oc.join(", ")+".":"")+" Estes estão livres. Escolhe um que eu te digo o valor:",[...livres.map(p=>({t:p.nome+" · "+dt(p),c:"wide",f:()=>proposta(p)})),VOLTA]);
 }
 function proposta(s){
   const v=s.v;pausa=false;oferta=s;espera("proposta","Escreva sim, outra data ou uma dúvida");
@@ -91,7 +91,7 @@ function responderData(p){
   const pk=A.pacotes().find(x=>x.a<=b&&x.b>=a);
   if(pk){
     if(+pk.a===+a&&+pk.b===+b&&pk.livre)return proposta(pk);
-    return vic("Essa data pega o pacote de "+pk.nome+" ("+dt(pk)+"), que é alugado só inteiro"+(pk.livre?", por "+brl(pk.v)+".":" e já está reservado. 😕"),[...(pk.livre?[{t:"Quero o pacote inteiro",c:"wide",f:()=>proposta(pk)}]:[]),DATAS,OUTROS,VOLTA]);
+    return vic("Essa data pega o pacote de "+pk.nome+" ("+dt(pk)+"), que é alugado só inteiro"+(pk.livre?". Quer ver o valor do pacote?":" e já está reservado. 😕"),[...(pk.livre?[{t:"Ver o pacote inteiro",c:"wide",f:()=>proposta(pk)}]:[]),DATAS,OUTROS,VOLTA]);
   }
   if((b-a)/864e5>14)return vic("Pelo site dá para reservar até 15 dias seguidos. Para ficar mais tempo, fala com a gente no WhatsApp.",[ZAP("Combinar no WhatsApp","Quero ficar mais de 15 dias: "+dt(p)+"."),OUTROS,VOLTA]);
   // um dia só: de sexta a domingo oferece o fim de semana inteiro; nos outros, pergunta a saída
@@ -106,7 +106,7 @@ function responderData(p){
 function pedeSaida(a,w){
   entrada=a;espera("saida","Ex.: dia "+A.mais(a,2).getDate());
   const l=[1,2,3].map(n=>A.ver(a,A.mais(a,n))).filter(Boolean),so=A.ver(a,a);
-  vic("O dia "+A.umDia(a)+" está livre. 😊 "+(w?"O fim de semana inteiro não está. ":"")+"Até que dia você quer ficar?",[...l.map(s=>({t:"Até "+A.umDia(s.b)+" · "+brl(s.v),c:"wide",f:()=>proposta(s)})),...(so?[{t:"Só esse dia · "+brl(so.v),c:"wide",f:()=>proposta(so)}]:[]),{t:"Ver outra data",c:"back",f:()=>datas()}]);
+  vic("O dia "+A.umDia(a)+" está livre. 😊 "+(w?"O fim de semana inteiro não está. ":"")+"Até que dia você quer ficar?",[...l.map(s=>({t:"Até "+A.umDia(s.b),c:"wide",f:()=>proposta(s)})),...(so?[{t:"Só esse dia",c:"wide",f:()=>proposta(so)}]:[]),{t:"Ver outra data",c:"back",f:()=>datas()}]);
 }
 function ocupado(a){
   if(!pausa)espera("datas","Ex.: 10 a 12 de janeiro");
@@ -167,8 +167,9 @@ async function confirma(){
 
 // ----- respostas sobre a casa: só o que está escrito no site -----
 function precos(){
-  const l=[...document.querySelectorAll("#valores [data-t]")].map(r=>r.dataset.t+" ("+r.querySelector("th small").textContent+")\nSexta a domingo: "+r.querySelector('[data-f="fds"]').textContent+"\nDiária de seg. a qui.: "+r.querySelector('[data-f="dia"]').textContent);
-  vic("O valor é da casa inteira e muda com a época:\n\n"+l.join("\n\n")+"\n\nNo Pix tem 5% de desconto. Pagando tudo de uma vez, o desconto é de 15%. Me diz a data que eu faço a conta certinha.",[DATAS,{t:"Pacotes de feriado",f:()=>pacotes()},VOLTA]);
+  const s=datasR||(modo==="proposta"&&oferta);
+  if(s)return vic("Para "+dt(s)+", a casa inteira fica "+brl(s.v)+".\nNo Pix, com 5% de desconto: "+brl(A.noPix(s.v))+"\nTudo de uma vez no Pix, com 15% de desconto: "+brl(A.avista(s.v)),[...(datasR?[]:[{t:"Quero reservar",c:"go",f:()=>reservar(s)}]),DATAS,VOLTA]);
+  pedeData("O valor é da casa inteira e depende dos dias. ");
 }
 const curta=(t,...b)=>()=>vic(t,[...(b.length?b:[DATAS]),VOLTA]);
 const desconto=curta("Pagando no Pix você ganha 5% de desconto. Se pagar tudo de uma vez, ganha 15%. Me diz a data que eu já mostro quanto fica.");
@@ -258,7 +259,7 @@ const REGRAS=[
 // devolve a resposta certa para o texto, ou null
 function entende(t){
   const s=limpa(t),f=FERIADO.find(x=>x[0].test(s));
-  if(/sao jose|corpus christi/.test(s))return()=>vic("São José e Corpus Christi não têm pacote: seguem o valor da média temporada. Me escreve os dias que eu faço a conta.",[DATAS,VOLTA]);
+  if(/sao jose|corpus christi/.test(s))return()=>vic("São José e Corpus Christi não têm pacote: a conta é por dia, como nos outros. Me escreve a entrada e a saída que eu te digo o valor.",[DATAS,VOLTA]);
   if(f)return()=>pacotes(p=>f[1].test(limpa(p.nome)));
   const d=lerData(t);if(d)return()=>responderData(d);
   const n=s.match(/\b(\d{1,3})\s*(?:pessoas|adultos|convidad|amigos)|\bsomos\s+(?:em\s+)?(\d{1,3})\b/);

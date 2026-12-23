@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Sítio Pascoal · Casa de praia na Caponga</title>
-<meta name="description" content="Casa de praia na Caponga (CE) para 7 a 10 pessoas, com piscina com toboágua, deck com churrasqueira e pets liberados. Veja datas livres, valores e reserve.">
+<meta name="description" content="Casa de praia na Caponga (CE) para 7 a 10 pessoas, com piscina com toboágua, deck com churrasqueira e pets liberados. Escolha os dias, veja o valor e reserve.">
 <link rel="canonical" href="https://sitio-pascoal.github.io/">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme:light)">
 <meta name="theme-color" content="#10201f" media="(prefers-color-scheme:dark)">
@@ -12,7 +12,7 @@
 <meta property="og:locale" content="pt_BR">
 <meta property="og:url" content="https://sitio-pascoal.github.io/">
 <meta property="og:title" content="Sítio Pascoal · Casa de praia na Caponga">
-<meta property="og:description" content="Piscina com toboágua, deck com churrasqueira e espaço para 7 a 10 pessoas. Veja as datas livres e o valor na hora.">
+<meta property="og:description" content="Piscina com toboágua, deck com churrasqueira e espaço para 7 a 10 pessoas. Escolha os dias e veja o valor na hora.">
 <meta property="og:image" content="https://sitio-pascoal.github.io/fotos/previa.jpg">
 <meta property="og:image:width" content="681">
 <meta property="og:image:height" content="420">
@@ -21,7 +21,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=Figtree:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="estilo.css?v=4">
+<link rel="stylesheet" href="estilo.css?v=5">
 <link rel="preload" as="image" href="fotos/piscina.jpg">
 </head>
 <body>
@@ -36,7 +36,7 @@
     <nav id="nav" aria-label="Seções">
       <a href="#casa">A casa</a>
       <a href="#ambientes">Fotos</a>
-      <a href="#valores">Valores</a>
+      <a href="#feriados">Feriados</a>
       <a href="#agenda">Datas</a>
       <a href="#regras">Regras</a>
       <a href="#localizacao">Localização</a>
@@ -77,8 +77,8 @@
       </section>
 
       <aside class="cartao">
-        <p class="preco"><small>a partir de</small> <b data-apartir>R$ 2.750</b> <small>o fim de semana</small></p>
         <h2 class="mini">Próximas datas livres</h2>
+        <p class="dica">Toque nos dias que você quer e veja o valor na hora.</p>
         <div class="prox" id="prox"><p class="vazio">Carregando as datas…</p></div>
         <a class="btn btn-p btn-l" href="#agenda">Ver todas as datas</a>
         <a class="link-wa" href="https://wa.me/5585986812394?text=Ol%C3%A1%21%20Vi%20o%20site%20do%20S%C3%ADtio%20Pascoal%20e%20tenho%20uma%20d%C3%BAvida." target="_blank" rel="noopener">Tirar dúvida no WhatsApp</a>
@@ -93,34 +93,16 @@
     </section>
   </div>
 
-  <section id="valores" class="faixa">
+  <section id="feriados" class="faixa">
     <div class="wrap">
-      <h2>Quanto custa</h2>
-      <p class="intro">O valor é pela casa inteira e muda com a época do ano. No Pix você ganha <b>5% de desconto</b>. Pagando tudo de uma vez, ganha <b>15%</b>.</p>
-      <div class="val">
-        <div>
-          <h3>Fim de semana e diárias</h3>
-          <table class="temp">
-            <thead><tr><th scope="col">Temporada</th><th scope="col">Sexta a domingo</th><th scope="col">Diária seg. a qui.</th></tr></thead>
-            <tbody>
-              <tr data-t="Baixa"><th scope="row">Baixa<small>março, maio e agosto</small></th><td data-f="fds">R$ 2.750</td><td data-f="dia">R$ 1.020</td></tr>
-              <tr data-t="Média"><th scope="row">Média<small>fevereiro, abril, junho e setembro a 19 de dezembro</small></th><td data-f="fds">R$ 3.350</td><td data-f="dia">R$ 1.450</td></tr>
-              <tr data-t="Alta"><th scope="row">Alta<small>janeiro, julho e 20 a 31 de dezembro</small></th><td data-f="fds">R$ 3.850</td><td data-f="dia">R$ 1.640</td></tr>
-            </tbody>
-          </table>
-          <p class="nota">Os feriados de São José e Corpus Christi seguem o valor da média temporada.</p>
-        </div>
-        <div>
-          <h3>Pacotes de feriado</h3>
-          <ul class="pacotes" id="pkList">
-            <li><span><b>Natal</b><small>24/12 a 27/12</small></span><strong>R$ 3.850</strong></li>
-            <li><span><b>Réveillon</b><small>30/12 a 03/01</small></span><strong>R$ 3.850</strong></li>
-            <li><span><b>Carnaval</b><small>05/02 a 10/02</small></span><strong>R$ 3.850</strong></li>
-            <li><span><b>Semana Santa</b><small>24/03 a 28/03</small></span><strong>R$ 3.850</strong></li>
-          </ul>
-          <p class="nota">Nessas datas a casa é alugada só no pacote inteiro.</p>
-        </div>
-      </div>
+      <h2>Pacotes de feriado</h2>
+      <p class="intro">Nessas datas a casa é alugada só no pacote inteiro. Escolha o seu e veja o valor na hora.</p>
+      <ul class="pacotes" id="pkList">
+        <li><span><b>Natal</b><small>24/12 a 27/12</small></span></li>
+        <li><span><b>Réveillon</b><small>30/12 a 03/01</small></span></li>
+        <li><span><b>Carnaval</b><small>05/02 a 10/02</small></span></li>
+        <li><span><b>Semana Santa</b><small>24/03 a 28/03</small></span></li>
+      </ul>
     </div>
   </section>
 
@@ -129,7 +111,7 @@
       <div class="ag-head">
         <div>
           <h2>Escolha a sua data</h2>
-          <p class="intro">O valor aparece na hora. A pré-reserva segura a data por 24h, até o sinal no Pix.</p>
+          <p class="intro">Marque os dias e o valor da casa inteira aparece na hora. A pré-reserva segura a data por 24h, até o sinal no Pix.</p>
         </div>
         <div class="ag-modes" id="agModes" role="group" aria-label="Como escolher">
           <button class="on" data-m="fds">Fim de semana</button>
@@ -197,7 +179,7 @@
 </footer>
 
 <div class="mbar" id="mbar">
-  <div><small>a partir de</small><b data-apartir>R$ 2.750</b></div>
+  <div><b>Escolha os dias</b><small>e veja o valor</small></div>
   <a class="btn btn-o wa" href="https://wa.me/5585986812394?text=Ol%C3%A1%21%20Vi%20o%20site%20do%20S%C3%ADtio%20Pascoal%20e%20tenho%20uma%20d%C3%BAvida." target="_blank" rel="noopener">WhatsApp</a>
   <a class="btn btn-p" href="#agenda">Ver datas</a>
 </div>
@@ -219,7 +201,7 @@
   </div>
 </dialog>
 
-<script src="app.js?v=10"></script>
-<script src="vic.js?v=3"></script>
+<script src="app.js?v=11"></script>
+<script src="vic.js?v=4"></script>
 </body>
 </html>

@@ -121,7 +121,7 @@ async function carregar(precos){
   }catch(e){online=false}
   $("agLoad").hidden=true;
   if(sel&&!livre(sel.a,sel.b)){sel=null}
-  render();proximas();tabelas();
+  render();proximas();feriados();
 }
 function estado(d){if(d<hoje)return"past";return ocup.get(ymd(d))||"livre"}
 function livre(a,b){for(let d=new Date(a);d<=b;d=add(d,1))if(estado(d)!=="livre")return false;return true}
@@ -237,7 +237,7 @@ function irCaixa(){setTimeout(()=>{if(matchMedia("(min-width:901px)").matches){c
 $("agMonths").addEventListener("click",e=>{const b=e.target.closest("button.d");if(b&&!b.disabled)clicar(b.dataset.k)});
 $("agPrev").onclick=()=>{mes=new Date(mes.getFullYear(),mes.getMonth()-1,1);render()};
 $("agNext").onclick=()=>{mes=new Date(mes.getFullYear(),mes.getMonth()+1,1);render()};
-// ----- datas prontas, tabela de valores e pacotes -----
+// ----- datas prontas e pacotes: o valor só aparece depois que a pessoa marca os dias -----
 const MESL=["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
 function porExtenso(s){const m=d=>" de "+MESL[d.getMonth()];return s.a.getDate()+(s.a.getMonth()===s.b.getMonth()?"":m(s.a))+" a "+s.b.getDate()+m(s.b)}
 function escolher(a,b){
@@ -255,25 +255,16 @@ function proximas(){
   for(let d=add(hoje,(5-hoje.getDay()+7)%7);d<=lim&&n<4;d=add(d,7)){const s={a:d,b:add(d,2)};if(livre(s.a,s.b)&&!choquePacote(s.a,s.b)){l.push({...s,t:"Sexta a domingo"});n++}}
   l.sort((x,y)=>x.a-y.a);
   el.innerHTML=l.length?"":'<p class="vazio">Sem fim de semana livre por enquanto. Veja os outros dias no calendário.</p>';
-  l.slice(0,4).forEach(s=>{const b=document.createElement("button");b.innerHTML="<span><b>"+porExtenso(s)+"</b><small>"+esc(s.t)+"</small></span><strong>"+brl(valor(s))+"</strong>";b.onclick=()=>escolher(s.a,s.b);el.append(b)});
+  l.slice(0,4).forEach(s=>{const b=document.createElement("button");b.innerHTML="<span><b>"+porExtenso(s)+"</b><small>"+esc(s.t)+"</small></span><strong>Ver valor</strong>";b.onclick=()=>escolher(s.a,s.b);el.append(b)});
 }
-function tabelas(){
+function feriados(){
   if(!temPrecos)return;
-  const atual=temporada(hoje);
-  document.querySelectorAll("#valores [data-t]").forEach(tr=>{
-    const t=TEMP.filter(x=>x.nome===tr.dataset.t&&x.b>=hoje).sort((x,y)=>x.a-y.a)[0];if(!t)return;
-    tr.querySelector('[data-f="fds"]').textContent=brl(t.fds);tr.querySelector('[data-f="dia"]').textContent=brl(t.dia);
-    const th=tr.querySelector("th"),v=th.querySelector(".agora");if(v)v.remove();
-    if(atual.nome===tr.dataset.t){const i=document.createElement("span");i.className="agora";i.textContent="agora";th.insertBefore(i,th.querySelector("small"))}
-  });
-  const min=Math.min(...TEMP.filter(t=>t.b>=hoje).map(t=>t.fds));
-  if(isFinite(min))document.querySelectorAll("[data-apartir]").forEach(e=>e.textContent=brl(min));
   const ul=$("pkList");ul.innerHTML="";
   PAC.filter(aberto).forEach(p=>{
     const li=document.createElement("li"),n=Math.round((p.b-p.a)/864e5);
-    li.innerHTML="<span><b>"+esc(p.nome)+"</b><small>"+porExtenso(p)+" · <span class=nq>"+n+(n===1?" noite":" noites")+"</span></small></span><strong>"+brl(p.preco)+"</strong>";
+    li.innerHTML="<span><b>"+esc(p.nome)+"</b><small>"+porExtenso(p)+" · <span class=nq>"+n+(n===1?" noite":" noites")+"</span></small></span>";
     if(online){
-      if(livre(p.a,p.b)){const b=document.createElement("button");b.textContent="Escolher";b.setAttribute("aria-label","Escolher pacote de "+p.nome);b.onclick=()=>escolher(p.a,p.b);li.append(b)}
+      if(livre(p.a,p.b)){const b=document.createElement("button");b.textContent="Ver valor";b.setAttribute("aria-label","Ver valor do pacote de "+p.nome);b.onclick=()=>escolher(p.a,p.b);li.append(b)}
       else{const em=document.createElement("em");em.textContent="Reservado";li.append(em)}
     }
     ul.append(li);
