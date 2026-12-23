@@ -13,7 +13,6 @@ const FOTOS=[
   ["quarto-ar","Quarto com ar-condicionado","quartos"],
   ["quarto","Quarto com cômoda","quartos"]
 ].map(([f,c,a])=>({s:"fotos/"+f+".jpg",c,a}));
-const AMB={externa:"Área externa",quartos:"Quartos",sala:"Sala e cozinha"};
 (function(){
   const $=id=>document.getElementById(id);
   // foto em tela cheia
@@ -25,16 +24,8 @@ const AMB={externa:"Área externa",quartos:"Quartos",sala:"Sala e cozinha"};
   lb.addEventListener("keydown",e=>{if(e.key==="ArrowRight")foto(cur+1);if(e.key==="ArrowLeft")foto(cur-1)});
   let tx=null;lb.addEventListener("touchstart",e=>{tx=e.touches.length===1?e.touches[0].clientX:null},{passive:true});
   lb.addEventListener("touchend",e=>{if(tx===null)return;const d=e.changedTouches[0].clientX-tx;if(Math.abs(d)>50)foto(cur+(d<0?1:-1));tx=null});
-  document.querySelectorAll("#mosaico [data-i]").forEach(b=>b.onclick=()=>abrir(+b.dataset.i));
+  document.querySelectorAll("[data-i]").forEach(b=>b.onclick=()=>abrir(+b.dataset.i));
   $("openAll").onclick=()=>abrir(0);
-  // ambientes
-  function amb(k){
-    [...$("ambTabs").children].forEach(b=>{const on=b.dataset.k===k;b.classList.toggle("on",on);b.setAttribute("aria-pressed",on)});
-    $("ambGrid").innerHTML="";
-    FOTOS.forEach((p,i)=>{if(p.a!==k)return;const b=document.createElement("button"),im=document.createElement("img");im.loading="lazy";im.src=p.s;im.alt=p.c;b.append(im);b.onclick=()=>abrir(i);$("ambGrid").append(b)});
-  }
-  Object.keys(AMB).forEach(k=>{const b=document.createElement("button");b.textContent=AMB[k];b.dataset.k=k;b.onclick=()=>amb(k);$("ambTabs").append(b)});
-  amb("externa");
   // menu acompanha a rolagem
   const links=[...document.querySelectorAll("#nav a")],secs=links.map(a=>document.querySelector(a.getAttribute("href")));
   const marcar=()=>{let at=null;secs.forEach(s=>{if(s.getBoundingClientRect().top<=innerHeight*.35)at=s});if(innerHeight+scrollY>=document.body.scrollHeight-4)at=secs[secs.length-1];
@@ -63,7 +54,7 @@ let mes=new Date(hoje.getFullYear(),hoje.getMonth(),1);
 const mesMin=new Date(mes),mesMax=new Date(hoje.getFullYear(),hoje.getMonth()+MESES_MAX-1,1);
 // se não sobra nenhum fim de semana neste mês, já abre no próximo
 if(!(function(){for(let d=new Date(hoje);d.getMonth()===hoje.getMonth();d=add(d,1))if(fs(d))return true;return false})())mes=new Date(hoje.getFullYear(),hoje.getMonth()+1,1);
-let sel=null,pend=null,ocup=new Map(),online=true,mostrar=6;
+let sel=null,pend=null,ocup=new Map(),online=true,mostrar=8;
 
 const limite=ms=>AbortSignal.timeout?AbortSignal.timeout(ms):undefined;
 async function rpc(fn,body){
@@ -198,10 +189,16 @@ function proximas(){
   for(let d=add(hoje,(5-hoje.getDay()+7)%7);d<=lim;d=add(d,7)){const s={a:d,b:add(d,2)};if(livre(s.a,s.b)&&!choquePacote(s.a,s.b))l.push({...s,t:"Sexta a domingo"})}
   l.sort((x,y)=>x.a-y.a);
   el.innerHTML=l.length?"":'<p class="vazio">Sem fim de semana livre por enquanto. Fale com a Vic para ver os outros dias.</p>';
-  l.slice(0,mostrar).forEach(s=>{const b=document.createElement("button");b.innerHTML="<span><b>"+porExtenso(s)+"</b><small>"+esc(s.t)+"</small></span><strong>Ver valor</strong>";b.onclick=()=>verValor(s);el.append(b)});
+  // cada data é uma folhinha: mês em cima, dias grandes; feriado em terracota
+  l.slice(0,mostrar).forEach(s=>{
+    const b=document.createElement("button"),m1=MESL[s.a.getMonth()],m2=MESL[s.b.getMonth()],ano=s.b.getFullYear()!==hoje.getFullYear()?" "+s.b.getFullYear():"";
+    b.className="folha"+(s.nome?" fer":"");
+    b.innerHTML='<span class="mes">'+(m1===m2?m1:m1.slice(0,3)+" e "+m2.slice(0,3))+ano+'</span><span class="dias">'+s.a.getDate()+"<i> a </i>"+s.b.getDate()+"</span><small>"+esc(s.nome||s.t)+"</small><strong>Ver valor</strong>";
+    b.onclick=()=>verValor(s);el.append(b);
+  });
   $("maisDatas").hidden=l.length<=mostrar;
 }
-$("maisDatas").onclick=()=>{const n=mostrar;mostrar+=6;proximas();const b=$("prox").children[n];if(b)b.focus({preventScroll:true})};
+$("maisDatas").onclick=()=>{const n=mostrar;mostrar+=8;proximas();const b=$("prox").children[n];if(b)b.focus({preventScroll:true})};
 
 // o que a Vic (vic.js) usa da agenda
 const fimAgenda=add(new Date(mesMax.getFullYear(),mesMax.getMonth()+1,1),-1);

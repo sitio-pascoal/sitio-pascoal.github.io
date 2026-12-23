@@ -36,7 +36,10 @@ function botoes(l){
     return e;
   }));
 }
-function espera(m,dica){modo=m;inp.placeholder=dica}
+function espera(m,dica){modo=m;inp.placeholder=dica;if(m==="datas"||m==="proposta"||m==="saida")etapa(0);else if(m==="ficha")etapa(1)}
+// mostra em que parte da reserva a pessoa está; -1 esconde
+function etapa(n){const p=$("vPassos");p.hidden=n<0;[...p.children].forEach((l,i)=>{l.className=i<n?"feito":"";if(i===n)l.setAttribute("aria-current","step");else l.removeAttribute("aria-current")})}
+
 const VOLTA={t:"Ver outras opções",c:"back",f:()=>menu()};
 const ZAP=(t,msg)=>({t:t||"Falar no WhatsApp",c:"wide",href:wa(msg||"Tenho uma dúvida.")});
 // dúvida que a Vic não sabe: quem responde é o Paulo Victor, no WhatsApp do site
@@ -144,7 +147,7 @@ function ficha(s,pre){
   $("fErr").hidden=true;
   vic(pre||(primeiro()?primeiro()+", falta":"Falta")+" pouco! 😊 Preenche seus dados aqui embaixo. Depois eu seguro a data e deixo a mensagem pronta no WhatsApp, com tudo explicado.",[{t:"Mudar os dias",f:()=>proposta(datasR)},{...DUVIDA,c:""}],fic);
 }
-function desiste(){ativa=false;pendente=null;datasR=null;A.marcar(null);menu("Sem problema! Não reservei nada. Se quiser ver outra data ou tirar uma dúvida, estou aqui. 😊")}
+function desiste(){etapa(-1);ativa=false;pendente=null;datasR=null;A.marcar(null);menu("Sem problema! Não reservei nada. Se quiser ver outra data ou tirar uma dúvida, estou aqui. 😊")}
 function pedido(s,f,r,v){
   const l=["Olá! Fiz uma pré-reserva com a Vic no site do Sítio Pascoal.","",
     "*AGENDAMENTO*","Código: "+r.codigo,...(s.nome?["Pacote: "+s.nome]:[]),
@@ -172,7 +175,7 @@ fic.addEventListener("submit",async e=>{
   try{
     const obs=("Pela Vic · "+f.pess+(f.pess>1?" pessoas":" pessoa")+" · chave às "+f.hora+" · "+f.mail+" · vai pagar "+(f.pag==="tudo"?"tudo de uma vez":"o sinal")+(perguntas.length?" · Perguntas: "+perguntas.join(" / "):"")).slice(0,500);
     const r=await A.reservar(s,f.nome,f.tel,obs),v=r.valor!=null?r.valor:s.v;
-    feita=pedido(s,f,r,v);A.feita();ativa=false;datasR=null;perguntas=[];guarda.append(cal,fic);espera("menu","Escreva sua dúvida ou uma data");
+    feita=pedido(s,f,r,v);A.feita();ativa=false;datasR=null;perguntas=[];guarda.append(cal,fic);espera("menu","Escreva sua dúvida ou uma data");etapa(2);
     // o navegador pode não deixar abrir sozinho; o botão verde faz o mesmo
     const j=window.open(feita,"_blank");if(j)j.opener=null;
     vic("Prontinho, "+primeiro()+"! 🎉 Sua data está segura até "+r.ate+".\nCódigo: "+r.codigo+"\n\nA mensagem com seus dados, os dias, os valores e o horário da chave já está pronta. "+(j?"Se o WhatsApp não abriu, toca no botão abaixo.":"Toca no botão abaixo para abrir o WhatsApp.")+" Lá é só apertar em enviar, e a gente te passa a chave Pix de "+brl(f.pag==="tudo"?A.avista(v):A.sinal(v))+".",[{t:"Enviar no WhatsApp",c:"go",href:feita},VOLTA]);
@@ -348,8 +351,10 @@ const SEMNOME={t:"Prefiro não dizer",c:"back",mudo:true,f:()=>seguir("Sem probl
 // ----- a tela da Vic: tem endereço próprio (#vic), e o voltar do celular fecha -----
 const OI="Oi! Que bom ter você aqui. 😊 Eu sou a Vic, assistente virtual do Sítio Pascoal. ";
 const naVic=()=>!!(history.state&&history.state.vic);
+// o voltar do navegador demora um pouco: enquanto ele não chega, abrir de novo não pode se confundir com ele
+let voltando=false;
 function mostra(){
-  if(!naVic())history.pushState({vic:1},"","#vic");
+  if(!naVic()&&!voltando)history.pushState({vic:1},"","#vic");
   if(!dlg.open)dlg.showModal();document.documentElement.classList.add("vic-on");btn.classList.add("hide","notip");
   if(matchMedia("(hover:hover)").matches)inp.focus();else $("vicX").focus();
 }
@@ -371,12 +376,21 @@ function agendar(s){
   pedeNome((nova?OI:"")+"Já te digo o valor "+(s.nome?"do pacote de "+s.nome:"de "+dt(s))+". ");
 }
 function fecha(){dlg.close()}
-function ir(id){fecha();setTimeout(()=>document.getElementById(id).scrollIntoView(),150)}
-dlg.addEventListener("close",()=>{document.documentElement.classList.remove("vic-on");btn.classList.remove("hide");if(naVic())history.back()});
-addEventListener("popstate",()=>{if(naVic()){if(!dlg.open)abre()}else if(dlg.open)dlg.close()});
+// só rola depois que o voltar chegou, senão o navegador devolve a página para onde estava
+let destino="";
+function rola(){const id=destino;destino="";if(id)setTimeout(()=>document.getElementById(id).scrollIntoView(),60)}
+function ir(id){destino=id;fecha();if(!naVic()&&!voltando)rola()}
+dlg.addEventListener("close",()=>{document.documentElement.classList.remove("vic-on");btn.classList.remove("hide");if(naVic()&&!voltando){voltando=true;history.back()}});
+addEventListener("popstate",()=>{
+  if(voltando){voltando=false;if(dlg.open&&!naVic())history.pushState({vic:1},"","#vic");else rola();return}
+  if(naVic()){if(!dlg.open)abre()}else if(dlg.open)dlg.close()});
 $("vicX").onclick=fecha;btn.onclick=abre;
+document.querySelectorAll("[data-fala]").forEach(b=>b.addEventListener("click",e=>{e.preventDefault();abre()}));
 document.querySelectorAll("[data-vic]").forEach(b=>b.addEventListener("click",e=>{e.preventDefault();agendar()}));
 setTimeout(()=>btn.classList.add("notip"),9000);
+// na abertura e no rodapé já existe um botão para falar com ela
+{const vis=new Set(),io=new IntersectionObserver(es=>{es.forEach(e=>e.isIntersecting?vis.add(e.target):vis.delete(e.target));btn.classList.toggle("longe",vis.size>0)},{rootMargin:"-120px 0px -120px 0px"});document.querySelectorAll(".hero,footer").forEach(e=>io.observe(e))}
+
 window.VIC={agendar,marcou,entende,lerData,lerFone};
 // link direto para a conversa: sitio-pascoal.github.io/#vic
 if(location.hash==="#vic"){if(!naVic())history.replaceState(null,"",location.pathname+location.search);abre()}
