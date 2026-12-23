@@ -79,6 +79,11 @@ async function rpc(fn,body){
   if(!r.ok){const e=new Error((j&&j.message)||"Erro");e.negocio=j&&j.code==="P0001";throw e}
   return j;
 }
+// faz a pré-reserva; usada pelo formulário e pela Vic
+async function preReservar(s,nome,tel,obs){
+  const r=await rpc("pre_reservar",{p_entrada:ymd(s.a),p_saida:ymd(s.b),p_nome:nome,p_telefone:tel,p_obs:obs}),x=r&&r[0];
+  return{codigo:x.codigo,valor:x.valor!=null?+x.valor:null,ate:new Date(x.expira_em).toLocaleString("pt-BR",{timeZone:"America/Fortaleza",weekday:"long",day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})};
+}
 async function tabela(t){
   const r=await fetch(SB.url+"/rest/v1/"+t+"?select=*",{headers:{apikey:SB.key},signal:limite(10000)});
   if(!r.ok)throw new Error(t);return r.json();
@@ -189,10 +194,8 @@ function caixa(){
     if(!online){window.open(FONE_WA+"?text="+encodeURIComponent(base(val)+"\n\nEssas datas estão livres?"),"_blank","noopener");return}
     const btn=$("agBtn");btn.disabled=true;btn.textContent="Reservando…";
     try{
-      const r=await rpc("pre_reservar",{p_entrada:ymd(sel.a),p_saida:ymd(sel.b),p_nome:nome,p_telefone:tel,p_obs:"Pelo site"});
-      const row=r&&r[0];const ate=new Date(row.expira_em).toLocaleString("pt-BR",{timeZone:"America/Fortaleza",weekday:"long",day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});
-      const v=row.valor!=null?+row.valor:val;
-      ok={codigo:row.codigo,ate,valor:v,txtDatas:txt.charAt(0).toUpperCase()+txt.slice(1),
+      const row=await preReservar(sel,nome,tel,"Pelo site"),v=row.valor!=null?row.valor:val;
+      ok={codigo:row.codigo,ate:row.ate,valor:v,txtDatas:txt.charAt(0).toUpperCase()+txt.slice(1),
         wa:FONE_WA+"?text="+encodeURIComponent(base(v).replace("Vim pelo site do Sítio Pascoal.","Fiz uma pré-reserva no site do Sítio Pascoal.")+"\n• Código: "+row.codigo+"\n\nPode me mandar a chave Pix?")};
       await carregar();
     }catch(x){
@@ -289,8 +292,8 @@ window.AGENDA={hoje,fim:fimAgenda,brl,noPix,sinal,avista,valor,livre,porExtenso,
   semana:d=>fs(d)?fimDeSemana(d):null,
   pacotes:()=>PAC.filter(aberto).map(p=>({a:p.a,b:p.b,nome:p.nome,v:p.preco,livre:livre(p.a,p.b)})),
   fds(de,ate,n){const l=[],f=ate||add(fimAgenda,-2);for(let d=add(de,(5-de.getDay()+7)%7);d<=f&&d<=add(fimAgenda,-2)&&l.length<n;d=add(d,7)){const s={a:d,b:add(d,2)};if(livre(s.a,s.b)&&!choquePacote(s.a,s.b))l.push(comValor(s))}return l},
-  escolher(a,b,nome){if(nome&&!rasc.nome)rasc.nome=nome;escolher(a,b)},
-  abrir(d,entrada){ok=null;sel=null;pend=entrada?d:null;modo="outra";if(d)mes=new Date(d.getFullYear(),d.getMonth(),1);if(mes>mesMax)mes=new Date(mesMax);render();$("agenda").scrollIntoView()}};
+  reservar:preReservar,recarregar:()=>carregar(true),
+  feita(o){ok=o;sel=null;pend=null;carregar()}};
 
 render();carregar(true);
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&!ok)carregar()});
