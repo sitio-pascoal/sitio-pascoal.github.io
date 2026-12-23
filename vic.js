@@ -534,10 +534,21 @@ $("vF").addEventListener("submit",e=>{
 // quem volta ao site e entra de novo não precisa repetir os dados; some quando a aba é fechada
 addEventListener("pagehide",()=>{try{sessionStorage.setItem("vic",JSON.stringify({nome,mail,tel,feita}))}catch(e){}});
 $("vicX").addEventListener("click",e=>{if(document.referrer.startsWith(location.origin+"/")&&history.length>1){e.preventDefault();history.back()}});
-// com o teclado aberto, a conversa encolhe em vez de sumir para cima
+// com o teclado aberto, a conversa ocupa só a parte que dá para ver. O iPhone também empurra a tela para cima (offsetTop), e a conversa acompanha
 if(window.visualViewport){
-  const cabe=()=>{const v=visualViewport;if(v.scale>1.01)return;tela.style.height=innerHeight-v.height>80?v.height+"px":"";scrollTo(0,0);desce()};
-  visualViewport.addEventListener("resize",cabe);
+  const v=visualViewport;let alt=0;
+  const cabe=()=>{
+    if(v.scale>1.01)return;
+    const aberto=Math.max(innerHeight,document.documentElement.clientHeight)-v.height>120;
+    tela.classList.toggle("tecl",aberto);
+    tela.style.height=aberto?v.height+"px":"";
+    tela.style.transform=aberto?"translateY("+v.offsetTop+"px)":"";
+    if(!aberto&&alt)scrollTo(0,0);
+    const h=aberto?v.height:0;if(h!==alt){alt=h;desce()}
+  };
+  v.addEventListener("resize",cabe);v.addEventListener("scroll",cabe);
+  // o iPhone às vezes termina de mexer na tela sem avisar
+  ["focus","blur"].forEach(e=>inp.addEventListener(e,()=>{setTimeout(cabe,150);setTimeout(cabe,450)}));
 }
 async function comeca(){
   let g={};try{g=JSON.parse(sessionStorage.getItem("vic"))||{}}catch(e){}

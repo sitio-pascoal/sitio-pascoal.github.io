@@ -190,6 +190,13 @@ footer .wrap{display:flex;flex-wrap:wrap;align-items:center;justify-content:spac
 /* página só da Vic */
 .so-vic{overflow:hidden}
 .vic{height:100dvh}
+/* teclado do celular aberto (vic.js): presa na parte visível, com o topo mais baixo para sobrar conversa */
+.vic.tecl{position:fixed;top:0;left:0;right:0}
+.tecl .vs-top{padding-top:6px;padding-bottom:6px}
+.tecl .vs-top img{width:36px;height:36px}
+.tecl .vs-top span{display:none}
+.tecl .vs-passos{padding-top:6px;padding-bottom:6px;font-size:0}
+.tecl .vs-passos li{padding-top:0}
 /* tela inteira; o conteúdo fica numa coluna no meio */
 .vs{--lado:max(16px,calc((100% - 720px)/2));height:100%;display:flex;flex-direction:column}
 .vs-top{display:flex;align-items:center;gap:12px;padding:calc(10px + env(safe-area-inset-top,0px)) var(--lado) 10px;border-bottom:1px solid var(--line)}
