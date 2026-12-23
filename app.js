@@ -92,7 +92,7 @@ async function carregarPrecos(){
   }catch(e){temPrecos=false}
 }
 // mesma regra do servidor: a faixa mais curta que cobre o dia vence
-function temporada(d){let m=null;for(const t of TEMP)if(d>=t.a&&d<=t.b&&(!m||(t.b-t.a)<(m.b-m.a)))m=t;return m||{nome:"Baixa",fds:2750,dia:600}}
+function temporada(d){let m=null;for(const t of TEMP)if(d>=t.a&&d<=t.b&&(!m||(t.b-t.a)<(m.b-m.a)))m=t;return m||{nome:"Baixa",fds:2750,dia:1020}}
 function pacoteDe(d){return PAC.find(p=>d>=p.a&&d<=p.b)}
 function pacoteExato(s){return s&&PAC.find(p=>+p.a===+s.a&&+p.b===+s.b)}
 function valor(s){
