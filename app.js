@@ -100,8 +100,10 @@ function valor(s){
   let t=0;for(let d=new Date(s.a);d<=s.b;d=add(d,1)){const tp=temporada(d);t+=fs(d)?tp.fds/3:tp.dia}
   return Math.round(t);
 }
-// 5% de desconto para quem paga o valor inteiro no Pix
-function avista(v){return Math.round(v*.95)}
+// No Pix: 5% de desconto pagando o sinal (30% do valor com desconto) e 15% pagando tudo de uma vez. O painel (admin.html) faz a mesma conta.
+function noPix(v){return Math.round(v*.95)}
+function sinal(v){return Math.round(noPix(v)*.3)}
+function avista(v){return Math.round(v*.85)}
 function choquePacote(a,b){return PAC.find(p=>p.a<=b&&p.b>=a&&!(+p.a===+a&&+p.b===+b))}
 async function carregar(precos){
   $("agLoad").hidden=false;
@@ -151,7 +153,7 @@ function caixa(){
   const box=$("agBox");
   if(ok){
     box.innerHTML='<div class="ag-ok"><span class="eyebrow">Pré-reserva feita 🎉</span><h3>'+esc(ok.txtDatas)+'</h3>'+
-      '<p class="hint">Suas datas estão seguras até <b>'+esc(ok.ate)+'</b>. Manda a mensagem no WhatsApp pra receber a chave Pix'+(ok.valor?'. Pode pagar o sinal de <b>'+brl(Math.round(ok.valor*.3))+'</b> ou tudo de uma vez, com 5% de desconto, por <b>'+brl(avista(ok.valor))+'</b>':'')+'.</p>'+
+      '<p class="hint">Suas datas estão seguras até <b>'+esc(ok.ate)+'</b>. Manda a mensagem no WhatsApp pra receber a chave Pix'+(ok.valor?'. No Pix, com 5% de desconto, a casa fica por <b>'+brl(noPix(ok.valor))+'</b>, e o sinal é de <b>'+brl(sinal(ok.valor))+'</b>. Pagando tudo de uma vez, com 15% de desconto, fica por <b>'+brl(avista(ok.valor))+'</b>':'')+'.</p>'+
       '<span class="code">'+esc(ok.codigo)+'</span></div>'+
       '<a class="btn btn-p" href="'+ok.wa+'" target="_blank" rel="noopener">Enviar no WhatsApp</a>'+
       '<button class="ag-link" id="agNova">Escolher outras datas</button>';
@@ -168,7 +170,7 @@ function caixa(){
   const tipo=pk?"Pacote "+pk.nome:fd?"Fim de semana · "+tp.nome.toLowerCase().replace(/^(alta|média|baixa)$/,"temporada $1"):"Valor";
   box.innerHTML='<span class="eyebrow">Sua reserva</span><h3>'+txt.charAt(0).toUpperCase()+txt.slice(1)+'</h3>'+
     '<ul class="ag-sum"><li><span>Período</span><b>'+txtPeriodo(sel)+'</b></li>'+
-    (val?'<li class="tot"><span>'+esc(tipo)+'</span><b>'+brl(val)+'</b></li><li><span>Sinal no Pix (30%)</span><b>'+brl(Math.round(val*.3))+'</b></li><li><span>Ou tudo no Pix, com 5% de desconto</span><b>'+brl(avista(val))+'</b></li><li><span>Dividindo por 10 pessoas</span><b>'+brl(Math.ceil(val/10))+' cada</b></li>':'<li><span>Valor</span><b>combinado no WhatsApp</b></li>')+'</ul>'+
+    (val?'<li class="tot"><span>'+esc(tipo)+'</span><b>'+brl(val)+'</b></li><li><span>No Pix, com 5% de desconto</span><b>'+brl(noPix(val))+'</b></li><li><span>Sinal para confirmar (30%)</span><b>'+brl(sinal(val))+'</b></li><li><span>Tudo de uma vez no Pix, com 15% de desconto</span><b>'+brl(avista(val))+'</b></li><li><span>Dividindo por 10 pessoas</span><b>'+brl(Math.ceil(val/10))+' cada</b></li>':'<li><span>Valor</span><b>combinado no WhatsApp</b></li>')+'</ul>'+
     '<form id="agForm" novalidate><label for="agNome">Seu nome</label><input id="agNome" autocomplete="name" maxlength="80" required>'+
     '<label for="agTel">WhatsApp com DDD</label><input id="agTel" type="tel" inputmode="tel" autocomplete="tel" placeholder="(85) 9 0000-0000" maxlength="20" required>'+
     '<p class="ag-err" id="agErr" hidden></p>'+
@@ -182,7 +184,7 @@ function caixa(){
     const nome=$("agNome").value.trim(),tel=$("agTel").value.replace(/\D/g,""),err=$("agErr");err.hidden=true;
     if(nome.length<2){err.textContent="Escreve seu nome, por favor.";err.hidden=false;$("agNome").focus();return}
     if(tel.length<10){err.textContent="Coloca o WhatsApp com DDD.";err.hidden=false;$("agTel").focus();return}
-    const linhaValor=v=>v?"\n• "+tipo+": "+brl(v)+" · sinal "+brl(Math.round(v*.3))+" ou tudo no Pix com 5% de desconto por "+brl(avista(v)):"";
+    const linhaValor=v=>v?"\n• "+tipo+": "+brl(v)+"\n• No Pix, com 5% de desconto: "+brl(noPix(v))+" (sinal de "+brl(sinal(v))+")\n• Tudo de uma vez no Pix, com 15% de desconto: "+brl(avista(v)):"";
     const base=v=>"Olá! Vim pelo site do Sítio Pascoal.\n• Datas: "+txt+" ("+txtPeriodo(sel)+")"+linhaValor(v)+"\n• Nome: "+nome+"\n• WhatsApp: "+$("agTel").value;
     if(!online){window.open(FONE_WA+"?text="+encodeURIComponent(base(val)+"\n\nEssas datas estão livres?"),"_blank","noopener");return}
     const btn=$("agBtn");btn.disabled=true;btn.textContent="Reservando…";
@@ -281,7 +283,7 @@ document.querySelectorAll("#agModes button").forEach(b=>b.onclick=()=>setModo(b.
 // o que a Vic (vic.js) usa da agenda
 const fimAgenda=add(new Date(mesMax.getFullYear(),mesMax.getMonth()+1,1),-1);
 const comValor=s=>({...s,v:valor(s)});
-window.AGENDA={hoje,fim:fimAgenda,brl,avista,valor,livre,porExtenso,pronta,mais:add,
+window.AGENDA={hoje,fim:fimAgenda,brl,noPix,sinal,avista,valor,livre,porExtenso,pronta,mais:add,
   mesNome:d=>MESL[d.getMonth()],umDia:d=>d.getDate()+" de "+MESL[d.getMonth()],
   ver:(a,b)=>a>=hoje&&b<=fimAgenda&&livre(a,b)&&!choquePacote(a,b)?comValor({a,b}):null,
   semana:d=>fs(d)?fimDeSemana(d):null,

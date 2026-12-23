@@ -55,7 +55,7 @@ function pacotes(so){
 }
 function proposta(s){
   const n=Math.round((s.b-s.a)/864e5),v=s.v;
-  vic("Está livre! 🎉\n"+(s.nome?"Pacote de "+s.nome+": ":"")+A.porExtenso(s)+(n?", "+n+(n>1?" noites":" noite"):", sem pernoite")+".\n\nCasa inteira: "+brl(v)+"\nSinal de 30% no Pix: "+brl(Math.round(v*.3))+"\nOu tudo no Pix, com 5% de desconto: "+brl(A.avista(v))+"\n\nQuer segurar essa data? A pré-reserva vale por 24h.",
+  vic("Está livre! 🎉\n"+(s.nome?"Pacote de "+s.nome+": ":"")+A.porExtenso(s)+(n?", "+n+(n>1?" noites":" noite"):", sem pernoite")+".\n\nCasa inteira: "+brl(v)+"\nNo Pix, com 5% de desconto: "+brl(A.noPix(v))+" (sinal de 30%: "+brl(A.sinal(v))+")\nTudo de uma vez no Pix, com 15% de desconto: "+brl(A.avista(v))+"\n\nQuer segurar essa data? A pré-reserva vale por 24h.",
     [{t:"Quero reservar",c:"go",mudo:true,f:()=>{fecha();A.escolher(s.a,s.b,nome)}},{t:"Ver outra data",f:()=>datas()},{t:"Tirar dúvida no WhatsApp",href:wa("Tenho interesse em "+A.porExtenso(s)+" ("+brl(v)+").")},VOLTA]);
 }
 function calendario(d){fecha();A.abrir(d)}
@@ -90,10 +90,10 @@ function ocupado(a){
 // ----- respostas sobre a casa: só o que está escrito no site -----
 function precos(){
   const l=[...document.querySelectorAll("#valores [data-t]")].map(r=>r.dataset.t+" ("+r.querySelector("th small").textContent+")\nSexta a domingo: "+r.querySelector('[data-f="fds"]').textContent+"\nDiária de seg. a qui.: "+r.querySelector('[data-f="dia"]').textContent);
-  vic("O valor é da casa inteira e muda com a época:\n\n"+l.join("\n\n")+"\n\nPagando tudo no Pix na hora de reservar, tem 5% de desconto. Me diz a data que eu faço a conta certinha.",[DATAS,{t:"Pacotes de feriado",f:()=>pacotes()},VOLTA]);
+  vic("O valor é da casa inteira e muda com a época:\n\n"+l.join("\n\n")+"\n\nNo Pix tem 5% de desconto. Pagando tudo de uma vez, o desconto é de 15%. Me diz a data que eu faço a conta certinha.",[DATAS,{t:"Pacotes de feriado",f:()=>pacotes()},VOLTA]);
 }
-const desconto=()=>vic("Pagando o valor inteiro no Pix na hora de reservar, você ganha 5% de desconto. Me diz a data que eu já mostro quanto fica.",[DATAS,ZAP("Conversar no WhatsApp","Quero falar sobre o valor."),VOLTA]);
-const pagar=()=>vic("É simples:\n1. Escolhe a data e vê o valor.\n2. Faz a pré-reserva com nome e WhatsApp. Ela segura a data por 24h.\n3. Paga 30% no Pix para confirmar, ou paga tudo e ganha 5% de desconto.\n4. Se pagou só o sinal, acerta o restante antes da entrada.",[DATAS,ZAP(),VOLTA]);
+const desconto=()=>vic("Pagando no Pix você ganha 5% de desconto. Se pagar tudo de uma vez, ganha 15%. Me diz a data que eu já mostro quanto fica.",[DATAS,ZAP("Conversar no WhatsApp","Quero falar sobre o valor."),VOLTA]);
+const pagar=()=>vic("É simples:\n1. Escolhe a data e vê o valor.\n2. Faz a pré-reserva com nome e WhatsApp. Ela segura a data por 24h.\n3. Paga no Pix e ganha 5% de desconto. O sinal de 30% já confirma. Se pagar tudo de uma vez, ganha 15%.\n4. Se pagou só o sinal, acerta o restante antes da entrada.",[DATAS,ZAP(),VOLTA]);
 const casa=()=>vic("A casa é só de vocês! 🏡\nPara 7 a 10 pessoas, com piscina com toboágua, deck com churrasqueira e mesa grande, varanda coberta, ar-condicionado nos quartos, cozinha completa e Wi-Fi. O pet também pode ir.",[{t:"Ver as fotos",c:"wide",mudo:true,f:()=>ir("ambientes")},DATAS,{t:"Onde fica",f:local},VOLTA]);
 const regras=()=>vic("As regras são poucas:\n• De 7 a 10 pessoas.\n• Pets são bem-vindos. 🐾\n• Som e festa liberados, com som alto até meia-noite.\n• Entrada e saída com horário combinado pelo WhatsApp.",[DATAS,ZAP(),VOLTA]);
 const local=()=>vic("Fica na Praia da Caponga, em Cascavel, Ceará. De carro, são uns 5 minutinhos até o mar. 🌊",[{t:"Abrir no Google Maps",c:"wide",href:"https://maps.app.goo.gl/s3MJbn8Euj82oUGo6"},DATAS,VOLTA]);
@@ -147,7 +147,7 @@ const FERIADO=[[/\bnatal\b/,/natal/],[/reveillon|ano novo|\bvirada\b/,/reveillon
 const REGRAS=[
   [/desconto|promoc|mais barato|abaixa|negoci|melhor preco/,desconto],
   [/cancel|desist|remarc|reembols|devolv|estorno/,naoSei],
-  [/cartao|parcel|boleto|dinheiro|credito|debito/,curta("O pagamento é no Pix: 30% de sinal para confirmar e o restante antes da entrada. Pagando tudo de uma vez, tem 5% de desconto. Para combinar outra forma, fala com a gente no WhatsApp.")],
+  [/cartao|parcel|boleto|dinheiro|credito|debito/,curta("O pagamento é no Pix: 30% de sinal para confirmar e o restante antes da entrada. No Pix tem 5% de desconto, e pagando tudo de uma vez, 15%. Para combinar outra forma, fala com a gente no WhatsApp.")],
   [/toalha|roupa de cama|lencol|travesseiro|estaciona|garagem|\bvagas?\b|gerador|televis|\btv\b|freezer|limpeza|caseiro|roupas? de|berco|mercado|farmacia|energia|voltagem|cadeirante|acessib/,naoSei],
   [/quantos quartos|quantas camas|quantos banheiros|banheiro|suite/,naoSei],
   [/\bpets?\b|cachorr|\bgatos?\b|\bcao\b|\bcaes\b|animal|animais|bicho/,curta("Pode levar sim! 🐾 Pets são bem-vindos no sítio.")],

@@ -187,7 +187,7 @@ function desenhar(){
     const nomes={pre:"Aguardando Pix",confirmada:"Confirmada",bloqueada:"Bloqueada",cancelada:"Cancelada",expirada:"Expirou"};
     const ate=r.expira_em?new Date(r.expira_em).toLocaleString("pt-BR",{timeZone:"America/Fortaleza",day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}):"";
     return '<div class="res"><div class="top"><span class="dt">'+br(r.entrada)+' → '+br(r.saida)+'</span><span class="tag t-'+s+'">'+nomes[s]+'</span></div>'+
-      '<div class="meta">'+esc(r.nome||"—")+(r.telefone?' · <a href="https://wa.me/'+tel+'" target="_blank" rel="noopener">'+esc(r.telefone)+'</a>':'')+(r.valor?' · <b>'+money(r.valor)+'</b> (sinal '+money(r.valor*.3)+' · tudo no Pix '+money(r.valor*.95)+')':'')+' · código '+esc(r.codigo)+(s==="pre"?' · segura até '+ate:'')+(r.obs?' · '+esc(r.obs):'')+'</div>'+
+      '<div class="meta">'+esc(r.nome||"—")+(r.telefone?' · <a href="https://wa.me/'+tel+'" target="_blank" rel="noopener">'+esc(r.telefone)+'</a>':'')+(r.valor?' · <b>'+money(r.valor)+'</b> (no Pix com 5%: '+money(Math.round(r.valor*.95))+', sinal '+money(Math.round(Math.round(r.valor*.95)*.3))+' · tudo de uma vez com 15%: '+money(Math.round(r.valor*.85))+')':'')+' · código '+esc(r.codigo)+(s==="pre"?' · segura até '+ate:'')+(r.obs?' · '+esc(r.obs):'')+'</div>'+
       '<div class="btns">'+(s==="pre"||s==="expirada"?'<button class="btn g" data-a="confirmar" data-id="'+r.id+'">Confirmar (Pix recebido)</button>':'')+
       (["pre","confirmada","bloqueada","expirada"].includes(s)?'<button class="btn r" data-a="cancelar" data-id="'+r.id+'">'+(s==="bloqueada"?"Desbloquear":"Cancelar")+'</button>':'')+'</div></div>'}).join("");
 }
