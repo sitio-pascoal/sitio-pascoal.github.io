@@ -39,6 +39,8 @@ function botoes(l){
 function espera(m,dica){modo=m;inp.placeholder=dica}
 const VOLTA={t:"Ver outras opções",c:"back",f:()=>menu()};
 const ZAP=(t,msg)=>({t:t||"Falar no WhatsApp",c:"wide",href:wa(msg||"Tenho uma dúvida.")});
+// dúvida que a Vic não sabe: quem responde é o Paulo Victor, no WhatsApp do site
+const PAULO=t=>({t:"Perguntar ao Paulo Victor",c:"wide",href:WA+encodeURIComponent("Olá, Paulo Victor! Falei com a Vic no site do Sítio Pascoal"+(nome?". Meu nome é "+nome:"")+". "+(t?"Minha dúvida: "+t:"Quero falar com você."))});
 const DATAS={t:"Ver datas livres",f:()=>datas()};
 const CONT={t:"Continuar a reserva",c:"go",f:()=>pendente?seguir():ficha(datasR)};
 const DUVIDA={t:"Tenho uma dúvida",c:"back",f:()=>menu("Pode perguntar! Toca numa opção ou escreve sua dúvida.")};
@@ -195,16 +197,17 @@ const fotos={t:"Ver as fotos",mudo:true,f:()=>ir("fotos")};
 const desconto=curta("Tem sim! 😊\n• Pagando no Pix: 5% de desconto.\n• Pagando tudo de uma vez no Pix: 15% de desconto.\n\nMe diz os dias que eu já mostro quanto fica.",RESERVAR,DATAS);
 const pagar=curta("O pagamento é no Pix, e tem duas formas:\n\n• Só o sinal: você paga 30% agora para confirmar e o restante antes da entrada. O total sai com 5% de desconto.\n• Tudo de uma vez: 15% de desconto.\n\nPara reservar:\n1. Marca os dias no calendário e vê o valor.\n2. Preenche a ficha com nome, WhatsApp, e-mail e a hora de pegar a chave.\n3. Eu seguro a data por 24h e deixo a mensagem pronta no WhatsApp.\n4. Você envia, recebe a chave Pix e paga. Pronto, está confirmado!",RESERVAR);
 const chave=curta("Na ficha da reserva você escolhe a hora que quer pegar a chave do sítio, no dia da entrada. Esse horário vai junto com o seu pedido, e a gente confirma no WhatsApp.\n\nO horário da saída também é combinado por lá. 🔑",RESERVAR,DATAS);
-const casa=()=>vic("A casa é só de vocês! 🏡 Ninguém mais divide o espaço.\n\n• Para 7 a 10 pessoas\n• Piscina com toboágua\n• Deck de madeira lá no alto, com churrasqueira e mesa grande\n• Varanda grande coberta\n• Quartos com ar-condicionado\n• Sala de pé-direito alto\n• Cozinha completa\n• Wi-Fi\n• Terreno murado\n• O pet pode ir junto\n\nFica a uns 5 minutinhos de carro da praia.",[{...fotos,c:"wide"},{t:"Quartos",f:quartos},{t:"Piscina e churrasco",f:lazer},DATAS,{t:"Onde fica",f:local},VOLTA]);
-const quartos=curta("Os quartos têm ar-condicionado, camas de casal e de solteiro, beliche, cortinas e guarda-roupa. A casa recebe de 7 a 10 pessoas.",fotos,DATAS);
+const casa=()=>vic("A casa é só de vocês! 🏡 Ninguém mais divide o espaço.\n\n• Para 7 a 10 pessoas\n• Piscina com toboágua\n• Deck de madeira lá no alto, com churrasqueira e mesa grande\n• Varanda grande coberta\n• 3 quartos com ar-condicionado, 2 camas em cada um\n• Sala de pé-direito alto\n• Cozinha completa\n• Wi-Fi\n• Vaga para 7 carros\n• Terreno murado\n• O pet pode ir junto\n\nFica a uns 5 minutinhos de carro da praia.",[{...fotos,c:"wide"},{t:"Quartos",f:quartos},{t:"Piscina e churrasco",f:lazer},DATAS,{t:"Onde fica",f:local},VOLTA]);
+const quartos=curta("São 3 quartos, com 2 camas em cada um. 🛏️ Todos com ar-condicionado.\n\nTem cama de casal, de solteiro e beliche, além de cortinas e guarda-roupa. A casa recebe de 7 a 10 pessoas.",fotos,DATAS);
+const carros=curta("O sítio tem vaga para 7 carros. 🚗 E o terreno é murado.");
 const cozinha=curta("A cozinha é completa: fogão, geladeira, bebedouro e bancada com banquetas. Ela fica junto da sala.",fotos,DATAS);
 const lazer=curta("Tem piscina com toboágua, bem do lado do deck. 🏊\nNo deck de madeira, lá no alto, ficam a churrasqueira e uma mesa grande para a turma toda. 🍖 E ainda tem a varanda coberta.",fotos,DATAS);
 const regras=curta("As regras são poucas:\n\n• A casa recebe de 7 a 10 pessoas.\n• Pets são bem-vindos. 🐾\n• Som e festa são liberados, com som alto só até meia-noite. 🎶\n• Nos feriados, a casa é alugada só no pacote inteiro.\n• O horário de entrada e de saída é combinado pelo WhatsApp.");
 const local=()=>vic("Fica na Praia da Caponga, em Cascavel, Ceará. De carro, são uns 5 minutinhos até o mar. 🌊\n\nNo mapa você vê o caminho saindo de onde estiver.",[{t:"Abrir no Google Maps",c:"wide",href:"https://maps.app.goo.gl/s3MJbn8Euj82oUGo6"},DATAS,VOLTA]);
 function naoSei(t){
-  if(feita&&!ativa)return vic("Essa eu prefiro não chutar. 😊 Como você já tem a pré-reserva, pergunta para a gente no WhatsApp.",[ZAP("Perguntar no WhatsApp","Minha dúvida: "+t),VOLTA]);
+  if(feita&&!ativa)return vic("Essa quem responde é o Paulo Victor. 😊 Toca no botão que a sua pergunta já vai pronta no WhatsApp.",[PAULO(t),VOLTA]);
   const p=t.slice(0,120);if(!perguntas.includes(p)){perguntas.push(p);perguntas=perguntas.slice(-3)}
-  vic("Essa eu não sei com certeza e prefiro não chutar. 😊 Anotei sua pergunta: ela vai junto com o seu pedido, e a gente te responde no WhatsApp antes de você pagar.\n\nSe quiser a resposta já, pode perguntar direto.",[ZAP("Perguntar no WhatsApp","Minha dúvida: "+t),DATAS,VOLTA]);
+  vic("Essa quem responde é o Paulo Victor. 😊 Toca no botão que a sua pergunta já vai pronta no WhatsApp.\n\nSe preferir reservar primeiro, eu anotei: ela vai junto com o seu pedido, e ele te responde antes de você pagar.",[PAULO(t),DATAS,VOLTA]);
 }
 function pessoas(n){
   if(n>10)return vic("A casa recebe de 7 a 10 pessoas. Para "+n+" não dá. 😕 Se conseguirem ir em até 10, eu vejo a data para vocês.",[DATAS,VOLTA]);
@@ -254,8 +257,8 @@ const REGRAS=[
   [/desconto|promoc|mais barato|abaixa|negoci|melhor preco/,desconto],
   [/cancel|desist|remarc|reembols|devolv|estorno/,naoSei],
   [/cartao|parcel|boleto|dinheiro|credito|debito/,curta("O pagamento é no Pix: 30% de sinal para confirmar e o restante antes da entrada. No Pix tem 5% de desconto, e pagando tudo de uma vez, 15%. Se precisar de outra forma, pergunta para a gente no WhatsApp.")],
-  [/toalha|roupa de cama|lencol|travesseiro|estaciona|garagem|\bvagas?\b|gerador|televis|\btv\b|freezer|limpeza|caseiro|roupas? de|berco|mercado|farmacia|energia|voltagem|cadeirante|acessib/,naoSei],
-  [/quantos quartos|quantas camas|quantos banheiros|banheiro|suite/,naoSei],
+  [/toalha|roupa de cama|lencol|travesseiro|gerador|televis|\btv\b|freezer|limpeza|caseiro|roupas? de|berco|mercado|farmacia|energia|voltagem|cadeirante|acessib/,naoSei],
+  [/banheiro|suite|chuveiro/,naoSei],
   [/\bpets?\b|cachorr|\bgatos?\b|\bcao\b|\bcaes\b|animal|animais|bicho/,curta("Pode levar sim! 🐾 Pets são bem-vindos no sítio.")],
   [/\bsom\b|festa|paredao|musica|barulho|aniversario|casamento|evento|confraterniza|churrasco com/,curta("Som e festa são liberados! 🎶 Som alto só até meia-noite. A casa recebe de 7 a 10 pessoas.")],
   [/check.?in|check.?out|que horas|horario|\bhoras?\b|\bchaves?\b(?!.*pix)/,chave],
@@ -263,25 +266,26 @@ const REGRAS=[
   [/pessoas|capacidade|convidad|adultos/,()=>pessoas(0)],
   [/como (eu )?(faco|funciona|reserv|pag|alug)|sinal|\bpix\b|pagamento|pagar|pre.?reserva/,pagar],
   [/feriado|pacote/,()=>pacotes()],
-  [/quanto|valor|preco|custa|diaria|tabela|orcamento/,precos],
+  [/\bquanto\b(?! (tempo|longe))|valor|preco|custa|diaria|tabela|orcamento/,precos],
   [/piscina|toboagua|escorreg/,lazer],
   [/churras/,lazer],
   [/wi.?fi|internet/,curta("Tem Wi-Fi na casa.")],
   [/ar.condicionado|\bar\b|climatiz/,curta("Os quartos têm ar-condicionado.",fotos,DATAS)],
   [/cozinha|geladeira|fogao|utensil/,cozinha],
   [/quarto|camas?\b|beliche|dormir/,quartos],
-  [/onde|endereco|localiz|\bfica\b|praia|distancia|longe|perto|\bmar\b|mapa|como chego|caponga/,local],
+  [/onde|endereco|localiz|quilometro|\bkm\b|\bfica\b|praia|distancia|longe|perto|\bmar\b|mapa|como chego|caponga/,local],
   [/fotos?\b|imagens|video/,()=>vic("Tem foto de cada canto da casa aqui no site. 📷",[{...fotos,c:"wide"},DATAS,VOLTA])],
-  [/fim de semana|final de semana|\bfds\b|data|livre|disponi|agenda|vago|reserv|alug|\bsexta|\bsabado|\bdomingo/,()=>datas()],
+  [/fim de semana|final de semana|\bfds\b|data|livre|disponi|agenda|\bvag[ao]s?\b|reserv|alug|\bsexta|\bsabado|\bdomingo/,()=>datas()],
   [/regra|permitid|proibid/,regras],
   [/\bcasa\b|sitio|o que tem|estrutura|lazer/,casa],
-  [/whats|atendente|humano|telefone|numero|falar com|contato/,()=>vic("Claro! Para falar com uma pessoa, é só tocar aqui embaixo.",[ZAP(),VOLTA])],
+  [/whats|atendente|humano|telefone|numero|falar com|contato|paulo/,()=>vic("Claro! Quem atende é o Paulo Victor. É só tocar aqui embaixo.",[{...PAULO(),t:"Falar com o Paulo Victor"},VOLTA])],
   [/obrigad|valeu|tchau|ate mais/,()=>vic("Eu que agradeço! 😊 Quando quiser, é só me chamar.",[DATAS,VOLTA])],
   [/^(oi+|ola|opa|e ai|bom dia|boa tarde|boa noite|tudo bem|hey)\b/,()=>menu("Oi! 😊 Como posso ajudar? Toca numa opção ou me escreve a data que você quer.")]
 ];
 // devolve a resposta certa para o texto, ou null
 function entende(t){
   const s=limpa(t),f=FERIADO.find(x=>x[0].test(s));
+  if(/estaciona|garagem|vagas? .*(carro|veicul)|quant[ao]s (carros?|vagas?|veiculos?)|(cabe|lugar|guardar|deixar|colocar).*\bcarros?\b/.test(s))return carros;
   if(/sao jose|corpus christi/.test(s))return()=>vic("São José e Corpus Christi não têm pacote: a conta é por dia, como nos outros. Me escreve a entrada e a saída que eu te digo o valor.",[DATAS,VOLTA]);
   if(f)return()=>pacotes(p=>f[1].test(limpa(p.nome)));
   const d=lerData(t);if(d)return()=>responderData(d);
