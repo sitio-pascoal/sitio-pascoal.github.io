@@ -53,7 +53,7 @@ a{color:inherit}
 <div class="wrap">
   <header>
     <div><b>Sítio Pascoal</b><small>Painel de reservas</small></div>
-    <button class="btn gh" id="sair" hidden>Sair</button>
+    <div class="btns" style="margin:0"><button class="btn gh" id="trocar" hidden>Trocar código</button><button class="btn gh" id="sair" hidden>Sair</button></div>
   </header>
 
   <section class="card" id="login">
@@ -63,6 +63,19 @@ a{color:inherit}
       <label for="senha">Senha</label><input id="senha" type="password" autocomplete="current-password" minlength="8" required>
       <div class="btns"><button class="btn o">Entrar</button><button class="btn gh" type="button" id="criar">Criar meu acesso</button></div>
       <p class="msg" id="mLogin"></p>
+    </form>
+  </section>
+
+  <!-- código do painel: conferido no servidor (painel_entrar); sem ele o banco não entrega as reservas -->
+  <section class="card" id="cod" hidden>
+    <h2 id="codT">Digite o código</h2>
+    <p class="msg" id="codS" style="margin:0;color:var(--muted)"></p>
+    <form id="fCod">
+      <div id="codAtualBox" hidden><label for="codAtual">Código atual</label><input id="codAtual" type="password" inputmode="numeric" autocomplete="off" maxlength="20"></div>
+      <label for="codA" id="codL">Código</label><input id="codA" type="password" inputmode="numeric" autocomplete="off" maxlength="20" required>
+      <div id="codBox" hidden><label for="codB">Escreva o código de novo</label><input id="codB" type="password" inputmode="numeric" autocomplete="off" maxlength="20"></div>
+      <div class="btns"><button class="btn o" id="codOk">Entrar</button><button class="btn gh" type="button" id="codEsq">Esqueci o código</button><button class="btn gh" type="button" id="codVolta" hidden>Voltar</button></div>
+      <p class="msg" id="mCod" role="status"></p>
     </form>
   </section>
 
@@ -114,15 +127,49 @@ $("criar").onclick=async()=>{const email=$("email").value.trim(),senha=$("senha"
   if(!email||senha.length<8){msg("mLogin","Coloca seu e-mail e uma senha com pelo menos 8 caracteres.",true);return}
   const {error}=await sb.auth.signUp({email,password:senha});
   msg("mLogin",error?"Não deu pra criar: "+error.message:"Acesso criado. Agora é só aguardar a liberação e depois entrar com esse e-mail e senha.",!!error)};
-$("sair").onclick=()=>sb.auth.signOut();
+$("sair").onclick=async()=>{await sb.rpc("painel_trancar");sb.auth.signOut()};
+/* ===== código do painel ===== */
+// quem = conta que já digitou o código nesta página; ao abrir ou recarregar a página, pede de novo
+let quem=null,modoCod="",novoCodigo=false;
+function telaCod(m,aviso){
+  modoCod=m;const nova=m!=="digitar";
+  $("login").hidden=$("painel").hidden=$("trocar").hidden=true;$("cod").hidden=false;$("fCod").reset();
+  $("codT").textContent={digitar:"Digite o código",criar:"Crie o seu código",trocar:"Trocar o código"}[m];
+  $("codS").textContent=nova?"Escolha de 6 a 20 números. Guarde bem: ele vai ser pedido toda vez que abrir o painel.":"Só entra no painel quem tem o código.";
+  $("codL").textContent=nova?"Código novo":"Código";$("codBox").hidden=!nova;$("codAtualBox").hidden=m!=="trocar";$("codB").required=nova;$("codAtual").required=m==="trocar";
+  $("codOk").textContent=nova?"Salvar código":"Entrar";$("codEsq").hidden=m!=="digitar";$("codVolta").hidden=m!=="trocar";
+  msg("mCod",aviso||"");(m==="trocar"?$("codAtual"):$("codA")).focus();
+}
+function abrePainel(){$("cod").hidden=$("login").hidden=true;$("painel").hidden=$("trocar").hidden=false;$("fCod").reset();carregar();carregarPrecos()}
+const RESP={errado:"Código errado. Tente de novo.",bloqueado:"Muitas tentativas erradas. Espere 15 minutos e tente de novo.",fraco:"Esse código é fácil demais de adivinhar. Escolha outro, de 6 a 20 números. Não vale 123456 nem número repetido.",login:"Para criar um código novo, entre de novo com o e-mail e a senha."};
+$("fCod").onsubmit=async e=>{
+  e.preventDefault();const c=$("codA").value.trim(),nova=modoCod!=="digitar";
+  if(nova&&c!==$("codB").value.trim())return msg("mCod","Os dois códigos estão diferentes.",true);
+  if(nova&&!/^\d{6,20}$/.test(c))return msg("mCod","O código tem que ter de 6 a 20 números, sem letras.",true);
+  $("codOk").disabled=true;msg("mCod","Conferindo…");
+  const {data:r,error}=nova?await sb.rpc("painel_criar_codigo",{novo:c,atual:modoCod==="trocar"?$("codAtual").value.trim():null}):await sb.rpc("painel_entrar",{codigo:c});
+  $("codOk").disabled=false;
+  if(error)return msg("mCod","Não consegui conferir agora. Veja a internet e tente de novo.",true);
+  if(r!=="ok"){if(!nova)$("codA").value="";msg("mCod",RESP[r]||"Não deu certo. Tente de novo.",true);return}
+  const {data:u}=await sb.auth.getSession();quem=u.session&&u.session.user.id;novoCodigo=false;abrePainel();
+};
+$("codEsq").onclick=async()=>{novoCodigo=true;await sb.auth.signOut();msg("mLogin","Entre com o e-mail e a senha para criar um código novo.")};
+$("trocar").onclick=()=>telaCod("trocar");
+$("codVolta").onclick=()=>abrePainel();
 
-sb.auth.onAuthStateChange((_ev,s)=>tela(s));
+
+// fora do aviso de login: chamar o banco ali dentro pode travar a sessão
+sb.auth.onAuthStateChange((_ev,s)=>setTimeout(()=>tela(s),0));
 async function tela(s){
-  const logado=!!s;$("sair").hidden=!logado;
-  if(!logado){$("login").hidden=false;$("painel").hidden=true;return}
-  const {data:adm}=await sb.rpc("eh_admin");
-  if(!adm){$("login").hidden=false;$("painel").hidden=true;msg("mLogin","Você entrou, mas esse e-mail ainda não tem acesso ao painel.",true);return}
-  $("login").hidden=true;$("painel").hidden=false;carregar();carregarPrecos();
+  $("sair").hidden=!s;
+  if(!s){quem=null;$("login").hidden=false;$("painel").hidden=$("cod").hidden=$("trocar").hidden=true;$("lista").innerHTML="";dados=[];return}
+  // o aviso repete quando a aba volta para a frente; não interrompe quem já está dentro ou digitando
+  if(quem===s.user.id||!$("cod").hidden)return;
+  const {data:e,error}=await sb.rpc("painel_estado");
+  if(error){$("login").hidden=false;msg("mLogin","Não consegui abrir o painel agora. Veja a internet e recarregue a página.",true);return}
+  if(e==="sem_acesso"){$("login").hidden=false;$("painel").hidden=true;msg("mLogin","Você entrou, mas esse e-mail ainda não tem acesso ao painel.",true);return}
+  if(quem===s.user.id||!$("cod").hidden)return;
+  msg("mLogin","");$("senha").value="";telaCod(e==="criar"||novoCodigo?"criar":"digitar");
 }
 /* ===== preços ===== */
 let ptab="temporadas",PR={temporadas:[],pacotes:[]};
@@ -172,6 +219,8 @@ $("precos").addEventListener("submit",async e=>{
   msg("mPreco","Salvo. O site já mostra o novo valor.");carregarPrecos();
 });
 async function carregar(){
+  // passou das 12 horas: o servidor tranca e o código é pedido de novo
+  const {data:ok,error:er}=await sb.rpc("painel_liberado");if(!er&&!ok){quem=null;$("lista").innerHTML="";dados=[];return telaCod("digitar","Digite o código de novo para continuar.")}
   const {data,error}=await sb.from("reservas").select("*").order("entrada",{ascending:true});
   if(error){$("lista").innerHTML='<p class="empty err">Erro ao carregar: '+esc(error.message)+'</p>';return}
   dados=data;desenhar();
