@@ -34,6 +34,7 @@ function botoes(l){
   q.className="vs-q"+(l.col?" c"+l.col:"");
   q.replaceChildren(...l.map(i=>{
     const e=document.createElement(i.href?"a":"button");e.textContent=i.t;if(i.c)e.className=i.c;
+    if(i.s){const x=document.createElement("small");x.textContent=i.s;e.append(x)}
     if(i.href){e.href=i.href;e.target="_blank";e.rel="noopener"}else{e.type="button";e.onclick=()=>{if(!i.mudo)eu(i.t);i.f()}}
     return e;
   }));
@@ -111,10 +112,13 @@ function seguir(pre){
   if(k)return pergunta(k,pre);
   const m=pendente||A.marcada();return m?proposta(m,pre):pedeData(pre);
 }
-const contas=v=>"Casa inteira: "+brl(v)+"\nNo Pix, com 5% de desconto: "+brl(A.noPix(v))+" (sinal de 30%: "+brl(A.sinal(v))+")\nTudo de uma vez no Pix, com 15% de desconto: "+brl(A.avista(v));
+// o cartão, parcela por parcela
+const VEZES=A.VEZES,tresx=v=>"até "+VEZES+"x de "+A.parcela(v,VEZES)+" sem juros";
+const lista=v=>[...Array(VEZES)].map((_,i)=>"• "+(i+1)+"x de "+A.parcela(v,i+1)+(i?" sem juros":"")).join("\n");
+const contas=v=>"Casa inteira: "+brl(v)+"\nNo Pix, com 5% de desconto: "+brl(A.noPix(v))+" (sinal de 30%: "+brl(A.sinal(v))+")\nTudo de uma vez no Pix, com 15% de desconto: "+brl(A.avista(v))+"\nNo cartão de crédito: "+tresx(v);
 function proposta(s,pre){
   pausa=false;pendente=null;espera("proposta","Escreva sim, outra data ou dúvida");A.marcar(s);
-  vic((pre||"")+"Está livre! 🎉\n"+(s.nome?"Pacote de "+s.nome+": ":"")+dt(s)+", "+periodo(s)+".\n\nA casa inteira fica "+brl(s.v)+". No Pix cai para "+brl(A.noPix(s.v))+", e pagando tudo de uma vez, "+brl(A.avista(s.v))+".\n\nQuer reservar?"+(s.nome?" Se preferir outra data, marca no calendário.":" Para ficar mais ou menos dias, toca na quantidade embaixo do calendário, e o valor muda na hora."),[segue(s),DUVIDA],cal);
+  vic((pre||"")+"Está livre! 🎉\n"+(s.nome?"Pacote de "+s.nome+": ":"")+dt(s)+", "+periodo(s)+".\n\nA casa inteira fica "+brl(s.v)+". No Pix cai para "+brl(A.noPix(s.v))+", e pagando tudo de uma vez, "+brl(A.avista(s.v))+". No cartão, "+tresx(s.v)+".\n\nQuer reservar?"+(s.nome?" Se preferir outra data, marca no calendário.":" Para ficar mais ou menos dias, toca na quantidade embaixo do calendário, e o valor muda na hora."),[segue(s),DUVIDA],cal);
 }
 function responderData(p){
   if(!A.pronta())return semAgenda();
@@ -154,7 +158,7 @@ const primeiro=()=>nome?nome.split(" ")[0]:"";
 const DIAS=["domingo","segunda","terça","quarta","quinta","sexta","sábado"];
 const data=d=>String(d.getDate()).padStart(2,"0")+"/"+String(d.getMonth()+1).padStart(2,"0");
 const periodo=s=>nDias(s)+(nDias(s)>1?" dias, ":" dia, ")+noites(s);
-let tel="",mail="",hora="",pag="";
+let tel="",mail="",hora="",forma="",pag="";
 const MUDAR={t:"Mudar os dias",f:()=>proposta(A.marcada()||datasR)};
 const PERG={
   nome:{tem:()=>nome.length>1,dica:"Escreva seu nome",t:()=>"Qual é o seu nome?"},
@@ -162,11 +166,26 @@ const PERG={
   tel:{tem:()=>tel,dica:"(85) 9 0000-0000",t:()=>"Qual é o seu telefone com WhatsApp e DDD? Uso só para esta reserva."},
   pess:{tem:()=>pess,dica:"Ou escreva quantas pessoas",t:()=>"Quantas pessoas vão?",col:5,b:()=>[...Array(10)].map((_,i)=>({t:String(i+1),f:()=>guardaDado("pess",i+1)}))},
   hora:{tem:()=>hora,dica:"Ou escreva outra hora: 15:30",t:()=>"Que horas você quer pegar a chave do sítio? É no dia da entrada, "+DIAS[datasR.a.getDay()]+" "+data(datasR.a)+". A gente confirma o horário no WhatsApp.",col:3,b:()=>["08:00","10:00","12:00","14:00","16:00","18:00"].map(h=>({t:h,f:()=>guardaDado("hora",h)}))},
-  pag:{tem:()=>pag,dica:"Escreva sinal ou tudo",t:()=>"Como você quer pagar no Pix?\n\nSó o sinal: "+brl(A.sinal(datasR.v))+" agora. O total fica "+brl(A.noPix(datasR.v))+", com 5% de desconto.\n\nTudo de uma vez: "+brl(A.avista(datasR.v))+", com 15% de desconto.",
-    b:()=>[{t:"Só o sinal: "+brl(A.sinal(datasR.v)),c:"wide",f:()=>guardaDado("pag","sinal")},{t:"Tudo de uma vez: "+brl(A.avista(datasR.v)),c:"wide",f:()=>guardaDado("pag","tudo")}]}
+  forma:{tem:()=>forma,dica:"Escreva Pix ou cartão",t:()=>{const v=datasR.v;return "Agora o pagamento. A casa inteira fica "+brl(v)+". Como você prefere pagar?\n\nPix, com desconto:\n• Tudo de uma vez: "+brl(A.avista(v))+" (15% de desconto)\n• Só o sinal agora: o total fica "+brl(A.noPix(v))+" (5% de desconto)\n\nCartão de crédito, sem desconto:\n"+lista(v)},
+    b:()=>[{t:"Pix",s:"Até 15% de desconto: "+brl(A.avista(datasR.v)),c:"go",f:()=>guardaDado("forma","pix","")},{t:"Cartão de crédito",s:"Em "+tresx(datasR.v),c:"wide",f:()=>guardaDado("forma","cartao","")}]},
+  pag:{tem:()=>pag,get dica(){return forma==="cartao"?"Escreva 1x, 2x ou 3x":"Escreva sinal ou tudo"},
+    t:()=>{const v=datasR.v,p=A.noPix(v),e=A.sinal(v),a=A.avista(v);return forma==="cartao"
+      ?"No cartão de crédito, o total é "+brl(v)+", sem juros:\n"+lista(v)+"\n\nNo Pix, tudo de uma vez, fica "+brl(a)+": você economiza "+brl(v-a)+".\n\nEm quantas vezes você quer pagar?"
+      :"Ótima escolha, no Pix sai mais barato! De "+brl(v)+", você paga:\n\nTudo de uma vez, com 15% de desconto:\n• Total: "+brl(a)+"\n• Você economiza "+brl(v-a)+"\n\nSó o sinal, com 5% de desconto:\n• Agora: "+brl(e)+"\n• Antes da entrada: "+brl(p-e)+"\n• Total: "+brl(p)+", economia de "+brl(v-p)+"\n\nQual você prefere?"},
+    b:()=>{const v=datasR.v;return forma==="cartao"
+      ?[...[...Array(VEZES)].map((_,i)=>({t:(i+1)+"x de "+A.parcela(v,i+1),c:"wide",f:()=>guardaDado("pag","c"+(i+1))})),{t:"Mudar para o Pix",s:"Fica "+brl(A.avista(v)),c:"go",f:()=>guardaDado("forma","pix","")}]
+      :[{t:"Pagar tudo: "+brl(A.avista(v)),s:"15% de desconto",c:"go",f:()=>guardaDado("pag","tudo")},{t:"Só o sinal: "+brl(A.sinal(v)),s:"5% de desconto, e o resto antes da entrada",c:"wide",f:()=>guardaDado("pag","sinal")},{t:"Prefiro o cartão",c:"wide",f:()=>guardaDado("forma","cartao","")}]}}
 };
-const DADO={nome:v=>{nome=v},tel:v=>{tel=v},mail:v=>{mail=v},pess:v=>{pess=v},hora:v=>{hora=v},pag:v=>{pag=v}};
-function guardaDado(k,v,pre){DADO[k](v);(ativa?proxima:seguir)(pre||"Anotado! ");return true}
+const DADO={nome:v=>{nome=v},tel:v=>{tel=v},mail:v=>{mail=v},pess:v=>{pess=v},hora:v=>{hora=v},forma:v=>{forma=v;pag=""},pag:v=>{pag=v;forma=v[0]==="c"?"cartao":"pix"}};
+// "Anotado!" fica de fora quando a própria pergunta já responde (texto vazio)
+function guardaDado(k,v,pre){DADO[k](v);(ativa?proxima:seguir)(pre==null?"Anotado! ":pre);return true}
+// o pagamento escolhido, linha por linha: vale para o resumo e para o WhatsApp
+function linhasPag(p,v){
+  if(p[0]==="c"){const n=+p[1];return["Pagamento: cartão de crédito","Parcelas: "+n+"x de "+A.parcela(v,n)+(n>1?" sem juros":""),"Total no cartão: "+brl(v)]}
+  if(p==="tudo")return["Pagamento: Pix, tudo de uma vez","Desconto de 15%: "+brl(v-A.avista(v)),"Total no Pix: "+brl(A.avista(v))];
+  return["Pagamento: Pix, com sinal","Desconto de 5%: "+brl(v-A.noPix(v)),"Total no Pix: "+brl(A.noPix(v)),"Sinal agora (30%): "+brl(A.sinal(v)),"Restante antes da entrada: "+brl(A.noPix(v)-A.sinal(v))];
+}
+const pagCurto=(p,v)=>p[0]==="c"?"no cartão em "+p[1]+"x de "+A.parcela(v,+p[1]):p==="tudo"?"tudo de uma vez no Pix":"o sinal no Pix";
 const DEPOIS={t:"Responder depois",c:"back",f:()=>{pulou=true;seguir("Sem problema! ")}};
 function pergunta(k,pre){
   const p=PERG[k],l=p.b?p.b():[];if(!ativa)l.push({...DEPOIS,c:""},{...DUVIDA,c:""});else l.push(DUVIDA);l.col=p.col;
@@ -182,13 +201,13 @@ const ENVIAR={t:"Enviar para o WhatsApp",c:"go",f:()=>envia()};
 function resumo(pre){
   const s=datasR,v=s.v;espera("resumo","Escreva sim para enviar");
   vic((pre||"")+"Confere se está tudo certo:\n\n"+(s.nome?"Pacote: "+s.nome+"\n":"")+"Dias: "+dt(s)+" ("+periodo(s)+")\nChave: "+hora+", "+DIAS[s.a.getDay()]+" "+data(s.a)+"\nPessoas: "+pess+"\nNome: "+nome+"\nE-mail: "+mail+"\nTelefone: "+foneBonito(tel)+"\n\nCasa inteira: "+brl(v)+"\n"+
-    (pag==="tudo"?"Tudo de uma vez no Pix, com 15% de desconto: "+brl(A.avista(v)):"No Pix, com 5% de desconto: "+brl(A.noPix(v))+"\nSinal para pagar agora: "+brl(A.sinal(v))+"\nRestante antes da entrada: "+brl(A.noPix(v)-A.sinal(v)))+
+    linhasPag(pag,v).join("\n")+
     "\n\nEstá certo? Eu seguro a data por 24h e deixo a mensagem pronta no WhatsApp.",[ENVIAR,MUDAR,{t:"Corrigir um dado",f:corrige},DUVIDA]);
   return true;
 }
 function corrige(){
   espera("corrige","Toque no que quer corrigir");
-  vic("Sem problema! O que você quer corrigir?",[...[["nome","Nome"],["mail","E-mail"],["tel","Telefone"],["pess","Pessoas"],["hora","Hora da chave"],["pag","Pagamento"]].map(([k,t])=>({t,f:()=>pergunta(k)})),{t:"Está tudo certo",c:"go",f:()=>proxima()}]);
+  vic("Sem problema! O que você quer corrigir?",[...[["nome","Nome"],["mail","E-mail"],["tel","Telefone"],["pess","Pessoas"],["hora","Hora da chave"],["forma","Pagamento"]].map(([k,t])=>({t,f:()=>pergunta(k)})),{t:"Está tudo certo",c:"go",f:()=>proxima()}]);
   return true;
 }
 function desiste(){etapa(-1);ativa=quer=pulou=false;pendente=null;datasR=null;A.marcar(null);menu("Sem problema! Não reservei nada. Se quiser ver outra data ou tirar uma dúvida, estou aqui. 😊")}
@@ -199,10 +218,9 @@ function pedido(s,f,r,v){
     "Nome: "+f.nome,"E-mail: "+f.mail,"Telefone: "+foneBonito(f.tel),"",
     ...(s.nome?["Pacote: "+s.nome]:[]),"Entrada: "+dia(s.a),"Saída: "+dia(s.b),"Total: "+periodo(s),"Pessoas: "+f.pess,"Pegar a chave: "+f.hora,"",
     "*Valor da casa: "+brl(v)+"*"];
-  if(f.pag==="tudo")l.push("Pagar tudo agora no Pix (15% de desconto): "+brl(A.avista(v)));
-  else l.push("No Pix (5% de desconto): "+brl(A.noPix(v)),"Sinal agora (30%): "+brl(A.sinal(v)),"Restante antes da entrada: "+brl(A.noPix(v)-A.sinal(v)));
+  l.push(...linhasPag(f.pag,v));
   if(perguntas.length)l.push("","Dúvidas: "+perguntas.join(" / "));
-  l.push("","Pode me mandar a chave Pix?");
+  l.push("",f.pag[0]==="c"?"Como faço para pagar no cartão?":"Pode me mandar a chave Pix?");
   return WA+encodeURIComponent(l.join("\n"));
 }
 async function envia(){
@@ -210,15 +228,15 @@ async function envia(){
   const s=datasR,f={nome,tel,mail,pess,hora,pag};enviando=true;vic("Só um instante, estou segurando a sua data…",[]);
   let depois;
   try{
-    const obs=("Pela Vic · "+f.pess+(f.pess>1?" pessoas":" pessoa")+" · chave às "+f.hora+" · "+f.mail+" · vai pagar "+(f.pag==="tudo"?"tudo de uma vez":"o sinal")+(perguntas.length?" · Perguntas: "+perguntas.join(" / "):"")).slice(0,500);
+    const obs=("Pela Vic · "+f.pess+(f.pess>1?" pessoas":" pessoa")+" · chave às "+f.hora+" · "+f.mail+" · vai pagar "+pagCurto(f.pag,s.v)+(perguntas.length?" · Perguntas: "+perguntas.join(" / "):"")).slice(0,500);
     const r=await A.reservar(s,f.nome,f.tel,obs),v=r.valor!=null?r.valor:s.v;
-    feita=pedido(s,f,r,v);A.feita();ativa=false;datasR=null;perguntas=[];pess=0;hora=pag="";pulou=false;guarda.append(cal);espera("menu","Escreva sua dúvida ou uma data");etapa(3);
+    feita=pedido(s,f,r,v);A.feita();ativa=false;datasR=null;perguntas=[];pess=0;hora=forma=pag="";pulou=false;guarda.append(cal);espera("menu","Escreva sua dúvida ou uma data");etapa(3);
     // o navegador pode não deixar abrir sozinho; o botão verde faz o mesmo
     const j=window.open(feita,"_blank");if(j)j.opener=null;
-    depois=()=>vic("Prontinho, "+primeiro()+"! 🎉 Sua data está segura até "+r.ate+".\nCódigo: "+r.codigo+"\n\nA mensagem com seus dados, os dias, os valores e o horário da chave já está pronta. "+(j?"Se o WhatsApp não abriu, toca no botão abaixo.":"Toca no botão abaixo para abrir o WhatsApp.")+" Lá é só apertar em enviar, e a gente te passa a chave Pix de "+brl(f.pag==="tudo"?A.avista(v):A.sinal(v))+".",[{t:"Enviar no WhatsApp",c:"go",href:feita},VOLTA]);
+    depois=()=>vic("Prontinho, "+primeiro()+"! 🎉 Sua data está segura até "+r.ate+".\nCódigo: "+r.codigo+"\n\nA mensagem com seus dados, os dias, os valores e o horário da chave já está pronta. "+(j?"Se o WhatsApp não abriu, toca no botão abaixo.":"Toca no botão abaixo para abrir o WhatsApp.")+" Lá é só apertar em enviar, e a gente te passa "+(f.pag[0]==="c"?"como pagar no cartão, em "+f.pag[1]+"x de "+A.parcela(v,+f.pag[1]):"a chave Pix de "+brl(f.pag==="tudo"?A.avista(v):A.sinal(v)))+".",[{t:"Enviar no WhatsApp",c:"go",href:feita},VOLTA]);
   }catch(x){
     const m=x.message;
-    if(!x.negocio)depois=()=>vic("Não consegui enviar agora. 😕 Pode ser a internet. Seus dados estão guardados, é só tentar de novo.",[{...ENVIAR,t:"Tentar de novo"},ZAP("Pedir direto no WhatsApp","Quero reservar "+dt(s)+", para "+f.pess+(f.pess>1?" pessoas":" pessoa")+". Quero pegar a chave às "+f.hora+". Meu WhatsApp é "+foneBonito(f.tel)+" e meu e-mail é "+f.mail+"."),MUDAR,{...DUVIDA,c:""}]);
+    if(!x.negocio)depois=()=>vic("Não consegui enviar agora. 😕 Pode ser a internet. Seus dados estão guardados, é só tentar de novo.",[{...ENVIAR,t:"Tentar de novo"},ZAP("Pedir direto no WhatsApp","Quero reservar "+dt(s)+", para "+f.pess+(f.pess>1?" pessoas":" pessoa")+". Quero pegar a chave às "+f.hora+". Meu WhatsApp é "+foneBonito(f.tel)+" e meu e-mail é "+f.mail+". Vou pagar "+pagCurto(f.pag,s.v)+"."),MUDAR,{...DUVIDA,c:""}]);
     else if(/pré-reservas em aberto/.test(m))depois=()=>vic("Você já tem pré-reservas esperando pagamento com esse WhatsApp. Confirma uma delas com a gente antes de fazer outra.",[ZAP("Falar no WhatsApp","Já tenho pré-reservas em aberto e quero confirmar."),VOLTA]);
     else if(/WhatsApp com DDD/.test(m))depois=()=>{tel="";pergunta("tel","Esse número não passou. ")};
     else if(/Informe seu nome/.test(m))depois=()=>{nome="";pergunta("nome","Esse nome não passou. ")};
@@ -231,12 +249,12 @@ async function envia(){
 function precos(){
   const s=pendente||A.marcada()||datasR;
   if(s)return vic("Para "+dt(s)+":\n\n"+contas(s.v)+"\n\nÉ o valor da casa toda, e não por pessoa.",[...(ativa?[]:[{t:"Quero reservar",c:"go",f:()=>ficha(s)}]),DATAS,VOLTA]);
-  pedeData("O valor é da casa inteira, e não por pessoa. Ele depende dos dias e da época do ano. No Pix tem 5% de desconto, e pagando tudo de uma vez, 15%.\n\n");
+  pedeData("O valor é da casa inteira, e não por pessoa. Ele depende dos dias e da época do ano. No Pix tem 5% de desconto, e pagando tudo de uma vez, 15%. No cartão de crédito, até "+VEZES+"x sem juros.\n\n");
 }
 const curta=(t,...b)=>()=>vic(t,[...(b.length?b:[DATAS]),VOLTA]);
 const fotos={t:"Ver as fotos",mudo:true,f:()=>verFotos(0)};
-const desconto=curta("Tem sim! 😊\n• Pagando no Pix: 5% de desconto.\n• Pagando tudo de uma vez no Pix: 15% de desconto.\n\nMe diz os dias que eu já mostro quanto fica.",RESERVAR,DATAS);
-const pagar=curta("O pagamento é no Pix, e tem duas formas:\n\n• Só o sinal: você paga 30% agora para confirmar e o restante antes da entrada. O total sai com 5% de desconto.\n• Tudo de uma vez: 15% de desconto.\n\nPara reservar:\n1. Marca os dias no calendário e vê o valor de cada quantidade.\n2. Responde umas perguntas rápidas, uma de cada vez.\n3. Eu seguro a data por 24h e deixo a mensagem pronta no WhatsApp.\n4. Você envia, recebe a chave Pix e paga. Pronto, está confirmado!",RESERVAR);
+const desconto=curta("Tem sim! 😊\n• Pagando no Pix: 5% de desconto.\n• Pagando tudo de uma vez no Pix: 15% de desconto.\n\nNo cartão de crédito é o valor normal, em até "+VEZES+"x sem juros. Me diz os dias que eu já mostro quanto fica.",RESERVAR,DATAS);
+const pagar=curta("Você escolhe como pagar:\n\n• Pix, tudo de uma vez: 15% de desconto.\n• Pix, só o sinal: 30% agora para confirmar e o restante antes da entrada. O total sai com 5% de desconto.\n• Cartão de crédito: valor normal, em até "+VEZES+"x sem juros.\n\nPara reservar:\n1. Marca os dias no calendário e vê o valor de cada quantidade.\n2. Responde umas perguntas rápidas, uma de cada vez.\n3. Eu seguro a data por 24h e deixo a mensagem pronta no WhatsApp.\n4. Você envia, recebe a chave Pix ou as instruções do cartão e paga. Pronto, está confirmado!",RESERVAR);
 const chave=curta("Durante a reserva eu te pergunto a hora que você quer pegar a chave do sítio, no dia da entrada. Esse horário vai junto com o seu pedido, e a gente confirma no WhatsApp.\n\nO horário da saída também é combinado por lá. 🔑",RESERVAR,DATAS);
 const casa=()=>vic("A casa é só de vocês! 🏡 Ninguém mais divide o espaço.\n\n• Para 7 a 10 pessoas\n• Piscina com toboágua\n• Deck de madeira lá no alto, com churrasqueira e mesa grande\n• Varanda grande coberta\n• 3 quartos com ar-condicionado, 2 camas em cada um\n• Sala de pé-direito alto\n• Cozinha completa\n• Wi-Fi\n• Vaga para 7 carros\n• Terreno murado\n• O pet pode ir junto\n\nFica a uns 5 minutinhos de carro da praia.",[{...fotos,c:"wide"},{t:"Quartos",f:quartos},{t:"Piscina e churrasco",f:lazer},DATAS,{t:"Onde fica",f:local},VOLTA]);
 const quartos=curta("São 3 quartos, com 2 camas em cada um. 🛏️ Todos com ar-condicionado.\n\nTem cama de casal, de solteiro e beliche, além de cortinas e guarda-roupa. A casa recebe de 7 a 10 pessoas.",fotos,DATAS);
@@ -297,7 +315,8 @@ const FERIADO=[[/\bnatal\b/,/natal/],[/reveillon|\bano novo|\bvirada\b/,/reveill
 const REGRAS=[
   [/desconto|promoc|mais barato|abaixa|negoci|melhor preco/,desconto],
   [/cancel|desist|remarc|reembols|devolv|estorno/,naoSei],
-  [/cartao|parcel|boleto|dinheiro|credito|debito/,curta("O pagamento é no Pix: 30% de sinal para confirmar e o restante antes da entrada. No Pix tem 5% de desconto, e pagando tudo de uma vez, 15%. Se precisar de outra forma, pergunta para a gente no WhatsApp.")],
+  [/boleto|dinheiro|debito/,curta("O pagamento é no Pix, com até 15% de desconto, ou no cartão de crédito, em até "+VEZES+"x sem juros. Se precisar de outra forma, pergunta para a gente no WhatsApp.")],
+  [/cartao|parcel|credito|\bjuros\b|\b\d{1,2} ?x\b|\bvezes\b/,()=>{const s=datasR||pendente||A.marcada();vic("Dá para pagar no cartão de crédito, em até "+VEZES+"x sem juros."+(s?" Para "+dt(s)+":\n"+lista(s.v)+"\n\nNo Pix":" No Pix")+" sai mais barato: 5% de desconto, e pagando tudo de uma vez, 15%"+(s?" ("+brl(A.avista(s.v))+")":"")+".",[RESERVAR,DATAS,VOLTA])}],
   [/toalha|roupa de cama|lencol|travesseiro|gerador|televis|\btv\b|freezer|limpeza|caseiro|roupas? de|berco|mercado|farmacia|energia|voltagem|cadeirante|acessib/,naoSei],
   [/banheiro|suite|chuveiro/,naoSei],
   [/\bpets?\b|cachorr|\bgatos?\b|\bcao\b|\bcaes\b|animal|animais|bicho/,curta("Pode levar sim! 🐾 Pets são bem-vindos no sítio.")],
@@ -357,6 +376,15 @@ function quantos(s){
   const a=A.entrada(),m=a&&s.match(/^(?:(?:quero|para|por|so|ficar|vou|melhor|prefiro)\s+)*(\d{1,2}|dois|tres|quatro|cinco|seis|sete|oito|nove|dez)\s+dias?$/);if(!m)return;
   const n=NUM[m[1]]||+m[1];if(n<2)return;responderData({a,b:A.mais(a,n-1)});return true;
 }
+// "3x", "duas vezes", "tudo", "só o sinal"
+function lerPag(s){
+  const m=s.match(/\b(\d{1,2}|uma|duas|tres) ?(?:x|vez|vezes)\b/),n=m&&({uma:1,duas:2,tres:3}[m[1]]||+m[1]);
+  if(n>1||n&&(forma==="cartao"||/cartao|credito/.test(s)))return n<=VEZES?"c"+n:"";
+  if(/cartao|credito/.test(s)||forma==="cartao"&&!/pix|sinal/.test(s))return/a vista/.test(s)?"c1":"";
+  if(/tudo|total|avista|a vista|uma vez|inteiro/.test(s))return"tudo";
+  if(/sinal|30|entrada|metade|parte/.test(s))return"sinal";
+  return"";
+}
 const ETAPA={
   // as perguntas da reserva; o que não parece resposta segue adiante e é tratado como dúvida
   f_nome(t){if(!pareceNome(t,entende(t)))return;return guardaDado("nome",lerNome(t),"Prazer, "+lerNome(t).split(" ")[0]+"! 😊 ")},
@@ -377,8 +405,19 @@ const ETAPA={
     if(/\?/.test(t))return;const h=lerHora(s);if(h)return guardaDado("hora",h,"Anotado, "+h+"! ");
     if(/^(de |a |pela )?(manha|tarde|noite|cedo)( cedo)?$/.test(s)||/^\d/.test(s)&&!lerData(t))return pergunta("hora","Me diz a hora certinha, tipo 14:00. ");
   },
-  f_pag(t,s){if(/\?/.test(t))return;if(/tudo|total|avista|a vista|uma vez|inteiro/.test(s))return guardaDado("pag","tudo");if(/sinal|30|entrada|metade|parte/.test(s))return guardaDado("pag","sinal")},
-  resumo(t,s){if(/^(quero )?(so )?(o )?sinal$/.test(s))return guardaDado("pag","sinal");if(SIM.test(s)||/^(pode )?(envi|mand)/.test(s))return envia(),true;if(NAO.test(s)||/errad|corrig|mudar$/.test(s))return corrige()},
+  f_forma(t,s){if(/\?/.test(t))return;const p=lerPag(s);if(p)return guardaDado("pag",p);if(/\bpix\b/.test(s))return guardaDado("forma","pix","");if(/cartao|credito|parcel/.test(s))return guardaDado("forma","cartao","")},
+  f_pag(t,s){
+    if(/\?/.test(t))return;
+    const n=forma==="cartao"&&s.match(/^(?:em )?(\d{1,2}|uma|duas|tres)$/),p=n?lerPag(s+"x"):lerPag(s);
+    if(p)return guardaDado("pag",p);
+    if(n||/\b\d{1,2} ?(x|vez|vezes)\b/.test(s))return pergunta("pag","No cartão dá para dividir em até "+VEZES+"x. ");
+    if(/\bpix\b/.test(s)&&forma!=="pix")return guardaDado("forma","pix","");
+    if(/cartao|credito|parcel/.test(s)&&forma!=="cartao")return guardaDado("forma","cartao","");
+  },
+  resumo(t,s){
+    const m=!/\?/.test(t)&&s.match(/^(?:quero |prefiro |pagar |mudar |para |so |no |o |com |em )*(sinal|tudo|pix|cartao(?: de credito)?|[123] ?x)$/);
+    if(m)return m[1]==="pix"?guardaDado("forma","pix",""):m[1].startsWith("cartao")?guardaDado("forma","cartao",""):guardaDado("pag",/^\d/.test(m[1])?"c"+m[1][0]:m[1]);
+    if(SIM.test(s)||/^(pode )?(envi|mand)/.test(s))return envia(),true;if(NAO.test(s)||/errad|corrig|mudar$/.test(s))return corrige()},
   proposta(t,s){if(SIM.test(s))return SEGUE.f(),true;if(NAO.test(s))return pedeData("Sem problema! "),true;return quantos(s)},
   datas(t,s){if(SIM.test(s)&&A.marcada())return SEGUE.f(),true;return quantos(s)},
   saida(t,s){

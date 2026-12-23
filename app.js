@@ -102,6 +102,9 @@ function valor(s){
 function noPix(v){return Math.round(v*.95)}
 function sinal(v){return Math.round(noPix(v)*.3)}
 function avista(v){return Math.round(v*.85)}
+// No cartão de crédito: valor cheio, em até 3 vezes sem juros (escolha do dono, 23/12/2026).
+const VEZES=3,brlc=v=>"R$ "+v.toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2});
+function parcela(v,n){return brlc(v/n)}
 function choquePacote(a,b){return PAC.find(p=>p.a<=b&&p.b>=a&&!(+p.a===+a&&+p.b===+b))}
 async function carregar(precos){
   if(temCal)$("agLoad").hidden=false;
@@ -169,7 +172,7 @@ function caixa(){
   const o=pk?"":opcoes(sel.a);
   box.innerHTML=(o&&titulo(sel.a)+o)+'<h3'+(o?' class="ag-qt"':'')+'>'+(pk?"Pacote de "+esc(pk.nome):txt.charAt(0).toUpperCase()+txt.slice(1))+'</h3>'+
     '<ul class="ag-sum"><li><span>'+(pk?txt:"Período")+'</span><b>'+txtPeriodo(sel)+'</b></li>'+
-    '<li class="tot"><span>Casa inteira</span><b>'+brl(val)+'</b></li><li><span>No Pix, com 5% de desconto</span><b>'+brl(noPix(val))+'</b></li><li><span>Sinal para confirmar (30%)</span><b>'+brl(sinal(val))+'</b></li><li><span>Tudo de uma vez no Pix, com 15% de desconto</span><b>'+brl(avista(val))+'</b></li></ul>'+
+    '<li class="tot"><span>Casa inteira</span><b>'+brl(val)+'</b></li><li><span>No Pix, com 5% de desconto</span><b>'+brl(noPix(val))+'</b></li><li><span>Sinal para confirmar (30%)</span><b>'+brl(sinal(val))+'</b></li><li><span>Tudo de uma vez no Pix, com 15% de desconto</span><b>'+brl(avista(val))+'</b></li><li><span>No cartão, sem juros</span><b>até '+VEZES+'x de '+parcela(val,VEZES)+'</b></li></ul>'+
     '<button type="button" class="ag-link" id="agLimpa">Limpar escolha</button>';
   $("agLimpa").onclick=()=>{sel=null;pend=null;mudou()};
 }
@@ -229,7 +232,7 @@ if(temLista)$("maisDatas").onclick=()=>{const n=mostrar;mostrar+=8;proximas();co
 
 // o que a Vic (vic.js) usa da agenda
 const comValor=s=>({...s,v:valor(s)});
-window.AGENDA={hoje,fim:fimAgenda,brl,noPix,sinal,avista,valor,livre,porExtenso,pronta,mais:add,
+window.AGENDA={hoje,fim:fimAgenda,brl,noPix,sinal,avista,parcela,VEZES,valor,livre,porExtenso,pronta,mais:add,
   mesNome:d=>MESL[d.getMonth()],umDia:d=>d.getDate()+" de "+MESL[d.getMonth()],
   ver:(a,b)=>a>=hoje&&b<=fimAgenda&&livre(a,b)&&!choquePacote(a,b)?comValor({a,b}):null,
   semana:d=>fs(d)?fimDeSemana(d):null,
