@@ -1,27 +1,33 @@
-// Vic, assistente do Sítio Pascoal: tira dúvidas, vê datas e valores e faz a pré-reserva inteira na conversa.
-// O WhatsApp entra na hora do pagamento, ou quando ela não consegue fechar sozinha (agenda fora do ar, mais de 15 dias, pedido de atendente).
+// Vic, assistente do Sítio Pascoal: conversa em tela própria, tira dúvidas, mostra o calendário, diz os valores e manda o pedido pronto para o WhatsApp.
 // As respostas são prontas. O que ela não sabe vira uma pergunta anotada, que segue junto com o pedido, sem inventar nada sobre a casa.
 (function(){
 const A=window.AGENDA,$=id=>document.getElementById(id);
-const dlg=$("vic"),log=$("vLog"),q=$("vQ"),inp=$("vIn"),btn=$("vicOpen");
+const dlg=$("vic"),log=$("vLog"),q=$("vQ"),inp=$("vIn"),btn=$("vicOpen"),cal=$("vCal"),fic=$("vFicha"),guarda=cal&&cal.parentNode;
 if(!A||!dlg||!dlg.showModal){if(btn)btn.hidden=true;return}
 const calmo=matchMedia("(prefers-reduced-motion:reduce)").matches;
 const brl=A.brl,WA="https://wa.me/5585986812394?text=";
 const wa=t=>WA+encodeURIComponent("Olá! Falei com a Vic no site do Sítio Pascoal"+(nome?". Meu nome é "+nome:"")+". "+t);
 let nome="",modo="",vez=0;
-// a reserva que está sendo montada: datas, pessoas, telefone e forma de pagar
-let datasR=null,pess=0,tel="",pag="",perguntas=[],ativa=false,pausa=false,enviando=false,entrada=null,oferta=null,feita=null;
-// data escolhida na página, esperando a pessoa dizer o nome para ouvir o valor
-let pendente=null;
+// a reserva que está sendo montada
+let datasR=null,pess=0,perguntas=[],ativa=false,pausa=false,enviando=false,entrada=null,feita=null;
+// data escolhida na página, esperando a pessoa dizer o nome para ouvir o valor; quer = veio para reservar
+let pendente=null,quer=false;
 
 // ----- conversa -----
 const desce=()=>{log.scrollTop=1e6};
 function eu(t){const d=document.createElement("div");d.className="vm u";d.textContent=t;log.append(d);desce()}
-function vic(t,itens){
+// cartao é o calendário ou a ficha, que aparece logo abaixo da fala
+function vic(t,itens,cartao){
   // dúvida no meio da reserva: responde e oferece voltar de onde parou
   if(pausa)itens=[CONT,...(itens||[]).filter(i=>i!==DATAS&&i.c!=="go")];
+  // já tem dias marcados no calendário: deixa o caminho da reserva sempre à mão
+  else if(itens&&!cartao&&!ativa&&A.marcada())itens=[{...SEGUE,t:"Continuar com "+dt(A.marcada())},...itens.filter(i=>i.c!=="go"||i.href)];
   const minha=++vez,d=document.createElement("div");d.className="vm b typing";d.textContent="•••";log.append(d);q.replaceChildren();desce();
-  setTimeout(()=>{d.className="vm b";d.textContent=t.replace(/R\$ /g,"R$\u00a0");if(minha===vez)botoes(itens||[]);log.scrollTop=Math.min(log.scrollHeight,d.offsetTop-log.offsetTop-10)},calmo?0:480);
+  setTimeout(()=>{
+    d.className="vm b";d.textContent=t.replace(/R\$ /g,"R$\u00a0");
+    if(minha===vez){if(cartao)d.after(cartao);botoes(itens||[])}
+    log.scrollTop=Math.min(log.scrollHeight,d.offsetTop-log.offsetTop-10);
+  },calmo?0:480);
 }
 function botoes(l){
   q.replaceChildren(...l.map(i=>{
@@ -30,44 +36,46 @@ function botoes(l){
     return e;
   }));
 }
-function espera(m,dica,teclado){modo=m;inp.placeholder=dica;inp.inputMode=teclado||"text"}
+function espera(m,dica){modo=m;inp.placeholder=dica}
 const VOLTA={t:"Ver outras opções",c:"back",f:()=>menu()};
 const ZAP=(t,msg)=>({t:t||"Falar no WhatsApp",c:"wide",href:wa(msg||"Tenho uma dúvida.")});
 const DATAS={t:"Ver datas livres",f:()=>datas()};
-const CONT={t:"Continuar a reserva",c:"go",f:()=>pendente?seguir():passo()};
+const CONT={t:"Continuar a reserva",c:"go",f:()=>pendente?seguir():ficha(datasR)};
 const DUVIDA={t:"Tenho uma dúvida",c:"back",f:()=>menu("Pode perguntar! Toca numa opção ou escreve sua dúvida.")};
+const FERIADOS={t:"Feriados",f:()=>pacotes()};
+const RESERVAR={t:"Quero reservar",c:"go",f:()=>pedeData()};
 function menu(t){
   espera("menu","Escreva sua dúvida ou uma data");
-  vic(t||"Como posso ajudar? Toca numa opção ou escreve a data que você quer, tipo “10 a 12 de janeiro”.",[
-    ...(feita?[{t:"Pagar pelo WhatsApp",c:"go",href:feita}]:[]),
-    ativa||pendente?CONT:{t:feita?"Fazer outra reserva":"Quero reservar",c:feita?"wide":"go",f:()=>pedeData()},
-    DATAS,{t:"Quanto custa",f:precos},{t:"Pacotes de feriado",f:()=>pacotes()},{t:"Como é a casa",f:casa},
-    {t:"Pets, som e regras",f:regras},{t:"Onde fica",f:local},{t:"Como reservar e pagar",c:"wide",f:pagar}]);
+  vic(t||"Como posso ajudar? Toca numa opção ou escreve a sua dúvida.",[
+    ...(feita?[{t:"Enviar no WhatsApp",c:"go",href:feita}]:[]),
+    (ativa&&datasR)||pendente?CONT:{...RESERVAR,t:feita?"Fazer outra reserva":"Quero reservar",c:feita?"wide":"go"},
+    DATAS,{t:"Quanto custa",f:precos},{t:"Pacotes de feriado",f:()=>pacotes()},{t:"Como é a casa",f:casa},{t:"Quartos",f:quartos},
+    {t:"Piscina e churrasco",f:lazer},{t:"Pets, som e regras",f:regras},{t:"Onde fica",f:local},{t:"Chave e horários",f:chave},{t:"Como pagar",f:pagar}]);
 }
 
 // ----- datas e valores que estão na agenda -----
 const semAgenda=()=>vic("Não consegui abrir a agenda agora. 😕 Me chama no WhatsApp que a gente confirma a data e o valor.",[ZAP("Perguntar no WhatsApp","Quero saber as datas livres."),VOLTA]);
 // "8 a 10 de janeiro", ou só "8 de janeiro" quando é um dia
 const dt=s=>+s.a===+s.b?A.umDia(s.a):A.porExtenso(s);
+const nDias=s=>Math.round((s.b-s.a)/864e5)+1;
+const noites=s=>{const n=nDias(s)-1;return n?n+(n>1?" noites":" noite"):"sem pernoite"};
 // nos botões vai só a data: o valor a Vic diz depois que a pessoa escolhe os dias
 const opData=s=>({t:dt(s),c:"wide",f:()=>proposta(s)});
-const noites=s=>{const n=Math.round((s.b-s.a)/864e5);return n?n+(n>1?" noites":" noite"):"sem pernoite"};
-const OUTROS={t:"Quero outros dias",f:()=>pedeDias()};
+const OUTROS={t:"Escolher no calendário",c:"wide",f:()=>pedeData()};
+const SEGUE={t:"Continuar com estes dias",c:"go",f:()=>{const m=A.marcada();m?ficha(m):vic("Falta marcar o dia da saída no calendário. 😊",[DUVIDA],cal)}};
+// o calendário avisa aqui quando a escolha muda
+function marcou(m){if(!pausa&&!enviando)botoes(m?[SEGUE,DUVIDA]:[FERIADOS,{...DUVIDA,c:""}])}
 function pedeData(pre){
-  espera("datas","Ex.: 10 a 12 de janeiro");
-  const l=A.pronta()?A.fds(A.hoje,null,3):[];
-  vic((pre||"")+"Para que dias você quer a casa? "+(l.length?"Escolhe um fim de semana livre ou me escreve":"Me escreve")+" a entrada e a saída, tipo “10 a 12 de janeiro”.",[...l.map(opData),{t:"Feriados",f:()=>pacotes()},OUTROS,DUVIDA]);
-}
-function pedeDias(){
-  espera("datas","Ex.: 10 a 12 de janeiro");
-  vic("Me escreve o dia da entrada e o da saída, tipo “10 a 12 de janeiro”, que eu vejo se está livre e quanto fica.",[DATAS,{t:"Feriados",f:()=>pacotes()},VOLTA]);
+  if(!A.pronta())return semAgenda();
+  pendente=null;espera("datas","Ou escreva: 10 a 12 de janeiro");A.marcar(null);
+  vic((pre||"")+"Quais dias você quer? Marca no calendário a entrada e a saída. Pode ser quantos dias quiser, e o valor aparece na hora.",[FERIADOS,{...DUVIDA,c:""}],cal);
 }
 function datas(de,ate,titulo){
   if(!A.pronta())return semAgenda();
-  if(!pausa)espera("datas","Ex.: 10 a 12 de janeiro");
+  if(!pausa)espera("datas","Ou escreva: 10 a 12 de janeiro");
   const l=A.fds(de||A.hoje,ate,4);
-  if(!l.length)return vic((titulo?"Em "+titulo+" não":"Não")+" achei fim de semana livre. Se quiser dias de semana, me escreve a entrada e a saída.",[...(titulo?[{t:"Ver os próximos livres",c:"wide",f:()=>datas()}]:[]),OUTROS,VOLTA]);
-  vic((titulo?"Em "+titulo+", estes":"Estes")+" fins de semana estão livres, de sexta a domingo. Escolhe um que eu te digo o valor.",[...l.map(opData),OUTROS,{t:"Feriados",f:()=>pacotes()},VOLTA]);
+  if(!l.length)return vic((titulo?"Em "+titulo+" não":"Não")+" achei fim de semana livre. Se quiser dias de semana, olha no calendário.",[...(titulo?[{t:"Ver os próximos livres",c:"wide",f:()=>datas()}]:[]),OUTROS,VOLTA]);
+  vic((titulo?"Em "+titulo+", estes":"Estes")+" fins de semana estão livres, de sexta a domingo. Escolhe um que eu te digo o valor, ou marca outros dias no calendário.",[...l.map(opData),OUTROS,{...FERIADOS,c:"wide"},VOLTA]);
 }
 function pacotes(so){
   if(!A.pronta())return semAgenda();
@@ -78,17 +86,17 @@ function pacotes(so){
   if(!livres.length)return vic((oc.length>1?"Esses pacotes já estão reservados":"O pacote de "+oc[0]+" já está reservado")+". 😕 Quer ver outra data?",[DATAS,{t:"Outros feriados",f:()=>pacotes()},VOLTA]);
   vic("Nos feriados a casa é alugada só no pacote inteiro."+(oc.length?" Já reservado: "+oc.join(", ")+".":"")+" Estes estão livres. Escolhe um que eu te digo o valor:",[...livres.map(p=>({t:p.nome+" · "+dt(p),c:"wide",f:()=>proposta(p)})),VOLTA]);
 }
-// depois do nome: diz o valor da data que a pessoa tocou, ou pergunta os dias
-function seguir(pre){const s=pendente;return s?proposta(s,pre):pedeData(pre)}
+// depois do nome: diz o valor da data que a pessoa tocou, abre o calendário ou tira dúvidas
+function seguir(pre){return pendente?proposta(pendente,pre):quer?pedeData(pre):menu((pre||"")+"Como posso ajudar? Toca numa opção ou escreve a sua dúvida.")}
+const contas=v=>"Casa inteira: "+brl(v)+"\nNo Pix, com 5% de desconto: "+brl(A.noPix(v))+" (sinal de 30%: "+brl(A.sinal(v))+")\nTudo de uma vez no Pix, com 15% de desconto: "+brl(A.avista(v));
 function proposta(s,pre){
-  const v=s.v;pausa=false;pendente=null;oferta=s;espera("proposta","Sim, outra data ou dúvida");
-  vic((pre||"")+"Está livre! 🎉\n"+(s.nome?"Pacote de "+s.nome+": ":"")+dt(s)+", "+noites(s)+".\n\nCasa inteira: "+brl(v)+"\nNo Pix, com 5% de desconto: "+brl(A.noPix(v))+" (sinal de 30%: "+brl(A.sinal(v))+")\nTudo de uma vez no Pix, com 15% de desconto: "+brl(A.avista(v))+"\n\nQuer reservar? Eu faço tudo com você por aqui.",
-    [{t:"Quero reservar",c:"go",f:()=>reservar(s)},{t:"Ver outra data",f:()=>datas()},{t:"Tenho uma dúvida",f:DUVIDA.f}]);
+  pausa=false;pendente=null;espera("proposta","Escreva sim, outra data ou dúvida");A.marcar(s);
+  vic((pre||"")+"Está livre! 🎉\n"+(s.nome?"Pacote de "+s.nome+": ":"")+dt(s)+", "+noites(s)+".\n\nA casa inteira fica "+brl(s.v)+". No Pix cai para "+brl(A.noPix(s.v))+", e pagando tudo de uma vez, "+brl(A.avista(s.v))+".\n\nQuer reservar? Se preferir outros dias, marca no calendário.",[SEGUE,DUVIDA],cal);
 }
 function responderData(p){
   if(!A.pronta())return semAgenda();
   if(p.mes)return datas(p.a,p.b,p.nome);
-  let {a,b}=p;
+  const {a,b}=p;
   if(p.ruim)return vic("Essa data não existe no calendário. 😅 Confere e me escreve de novo?",[DATAS,VOLTA]);
   if(a<A.hoje)return vic("Essa data já passou. Quer ver as próximas livres?",[DATAS,VOLTA]);
   if(b>A.fim)return vic("A agenda está aberta até "+A.umDia(A.fim)+" de "+A.fim.getFullYear()+". Para depois disso, fala com a gente no WhatsApp.",[ZAP("Perguntar no WhatsApp","Quero uma data mais para frente: "+dt(p)+"."),DATAS,VOLTA]);
@@ -97,7 +105,7 @@ function responderData(p){
     if(+pk.a===+a&&+pk.b===+b&&pk.livre)return proposta(pk);
     return vic("Essa data pega o pacote de "+pk.nome+" ("+dt(pk)+"), que é alugado só inteiro"+(pk.livre?". Quer ver o valor do pacote?":" e já está reservado. 😕"),[...(pk.livre?[{t:"Ver o pacote inteiro",c:"wide",f:()=>proposta(pk)}]:[]),DATAS,OUTROS,VOLTA]);
   }
-  if((b-a)/864e5>14)return vic("Pelo site dá para reservar até 15 dias seguidos. Para ficar mais tempo, fala com a gente no WhatsApp.",[ZAP("Combinar no WhatsApp","Quero ficar mais de 15 dias: "+dt(p)+"."),OUTROS,VOLTA]);
+  if(nDias(p)>31)return vic("Pelo site dá para reservar até 31 dias seguidos. Para ficar mais tempo, fala com a gente no WhatsApp.",[ZAP("Combinar no WhatsApp","Quero ficar mais de 31 dias: "+dt(p)+"."),OUTROS,VOLTA]);
   // um dia só: de sexta a domingo oferece o fim de semana inteiro; nos outros, pergunta a saída
   if(+a===+b){
     if(!A.livre(a,a))return ocupado(a);
@@ -108,88 +116,99 @@ function responderData(p){
   ocupado(a);
 }
 function pedeSaida(a,w){
-  entrada=a;espera("saida","Ex.: dia "+A.mais(a,2).getDate());
-  const l=[1,2,3].map(n=>A.ver(a,A.mais(a,n))).filter(Boolean),so=A.ver(a,a);
-  vic("O dia "+A.umDia(a)+" está livre. 😊 "+(w?"O fim de semana inteiro não está. ":"")+"Até que dia você quer ficar?",[...l.map(s=>({t:"Até "+A.umDia(s.b),c:"wide",f:()=>proposta(s)})),...(so?[{t:"Só esse dia",c:"wide",f:()=>proposta(so)}]:[]),{t:"Ver outra data",c:"back",f:()=>datas()}]);
+  entrada=a;espera("saida","Ou escreva: até dia "+A.mais(a,2).getDate());A.marcar({a});
+  vic("O dia "+A.umDia(a)+" está livre. 😊 "+(w?"O fim de semana inteiro não está. ":"")+"Já marquei como entrada. Agora toca no dia da saída.",[FERIADOS,{...DUVIDA,c:""}],cal);
 }
 function ocupado(a){
-  if(!pausa)espera("datas","Ex.: 10 a 12 de janeiro");
+  if(!pausa)espera("datas","Ou escreva: 10 a 12 de janeiro");
   const l=A.fds(a,null,3);
   vic("Essa data já tem reserva. 😕"+(l.length?" Os fins de semana livres mais próximos depois dela são:":""),[...l.map(opData),OUTROS,VOLTA]);
 }
 
-// ----- a reserva, uma pergunta de cada vez -----
+// ----- a ficha: a pessoa preenche tudo e o pedido vai pronto para o WhatsApp -----
 const foneBonito=d=>"("+d.slice(0,2)+") "+d.slice(2,-4)+"-"+d.slice(-4);
 const primeiro=()=>nome?nome.split(" ")[0]:"";
-const nPess=()=>pess+(pess>1?" pessoas":" pessoa");
-function reservar(s){datasR=s;ativa=true;passo()}
-// faz a próxima pergunta que falta
-function passo(pre){
-  pre=pre||"";
-  if(!datasR)return pedeData(pre);
-  if(!nome){espera("rNome","Seu nome");return vic(pre+"Em nome de quem fica a reserva?")}
-  if(!pess){espera("rPessoas","Quantas pessoas?","numeric");return vic((pre||"Vamos lá! 😊 ")+"Quantas pessoas vão ficar na casa?",[7,8,9,10].map(n=>({t:n+" pessoas",f:()=>{pess=n;passo()}})).concat({t:"Menos de 7",c:"back",mudo:true,f:()=>vic("Quantas pessoas são? Me escreve só o número.")}))}
-  if(!tel){espera("rTel","(85) 9 0000-0000","tel");return vic(pre+"Certo, "+primeiro()+"! Qual é o seu WhatsApp, com DDD?")}
-  if(!pag){
-    const v=datasR.v;espera("rPag","Sinal ou tudo?");
-    return vic(pre+"Como você prefere pagar no Pix?\n\n• Só o sinal agora: "+brl(A.sinal(v))+". O total fica "+brl(A.noPix(v))+", com 5% de desconto, e o restante você acerta antes da entrada.\n• Tudo de uma vez: "+brl(A.avista(v))+", com 15% de desconto.",
-      [{t:"Só o sinal · "+brl(A.sinal(v)),c:"wide",f:()=>{pag="sinal";passo()}},{t:"Tudo de uma vez · "+brl(A.avista(v)),c:"wide",f:()=>{pag="tudo";passo()}}]);
-  }
-  espera("rConf","Escreva sim para confirmar");
-  vic(pre+"Confere para mim:\n\nDatas: "+(datasR.nome?"pacote de "+datasR.nome+", ":"")+dt(datasR)+", "+noites(datasR)+"\nPessoas: "+pess+"\nNome: "+nome+"\nWhatsApp: "+foneBonito(tel)+"\nCasa inteira: "+brl(datasR.v)+"\nPagamento: "+txtPag(datasR.v)+(perguntas.length?"\nSuas perguntas: "+perguntas.join(" / "):"")+"\n\nPosso fazer a pré-reserva? Ela segura a data por 24h, e o pagamento é só no próximo passo.",
-    [{t:"Confirmar pré-reserva",c:"go",f:confirma},{t:"Corrigir alguma coisa",c:"wide",f:corrige},{t:"Desistir",c:"back",f:desiste}]);
+const DIAS=["domingo","segunda","terça","quarta","quinta","sexta","sábado"];
+const data=d=>String(d.getDate()).padStart(2,"0")+"/"+String(d.getMonth()+1).padStart(2,"0");
+for(let i=1;i<=10;i++)$("fPess").append(new Option(i+(i>1?" pessoas":" pessoa"),i));
+$("fTel").oninput=e=>{const v=lerFone(e.target.value).slice(0,11);e.target.value=v.length>6?foneBonito(v):v.length>2?"("+v.slice(0,2)+") "+v.slice(2):v};
+function ficha(s,pre){
+  datasR=s;ativa=true;pausa=false;pendente=null;espera("ficha","Tem dúvida? Escreva aqui");
+  $("fResumo").textContent=(s.nome?"Pacote de "+s.nome+": ":"")+dt(s)+", "+noites(s)+" · "+brl(s.v).replace(" ","\u00a0");
+  $("fSinal").textContent="Só o sinal agora: "+brl(A.sinal(s.v))+". O total fica "+brl(A.noPix(s.v))+", com 5% de desconto.";
+  $("fTudo").textContent="Tudo de uma vez: "+brl(A.avista(s.v))+", com 15% de desconto.";
+  $("fDica").textContent="A chave é entregue no dia da entrada, "+DIAS[s.a.getDay()]+" "+data(s.a)+". A gente confirma o horário no WhatsApp.";
+  if(nome&&!$("fNome").value)$("fNome").value=nome;if(pess)$("fPess").value=pess;
+  $("fErr").hidden=true;
+  vic(pre||(primeiro()?primeiro()+", falta":"Falta")+" pouco! 😊 Preenche seus dados aqui embaixo. Depois eu seguro a data e deixo a mensagem pronta no WhatsApp, com tudo explicado.",[{t:"Mudar os dias",f:()=>proposta(datasR)},{...DUVIDA,c:""}],fic);
 }
-const txtPag=v=>pag==="tudo"?"tudo de uma vez, "+brl(A.avista(v))+" (15% de desconto)":"sinal de "+brl(A.sinal(v))+" (total de "+brl(A.noPix(v))+", com 5% de desconto)";
-function corrige(){
-  vic("O que você quer mudar?",[{t:"A data",f:()=>datas()},{t:"As pessoas",f:()=>{pess=0;passo()}},{t:"O nome",f:()=>{nome="";passo()}},{t:"O WhatsApp",f:()=>{tel="";passo()}},{t:"O pagamento",c:"wide",f:()=>{pag="";passo()}},{t:"Está tudo certo",c:"back",f:()=>passo()}]);
+function desiste(){ativa=false;pendente=null;datasR=null;A.marcar(null);menu("Sem problema! Não reservei nada. Se quiser ver outra data ou tirar uma dúvida, estou aqui. 😊")}
+function pedido(s,f,r,v){
+  const l=["Olá! Fiz uma pré-reserva com a Vic no site do Sítio Pascoal.","",
+    "*AGENDAMENTO*","Código: "+r.codigo,...(s.nome?["Pacote: "+s.nome]:[]),
+    "Entrada: "+DIAS[s.a.getDay()]+", "+data(s.a)+"/"+s.a.getFullYear(),"Saída: "+DIAS[s.b.getDay()]+", "+data(s.b)+"/"+s.b.getFullYear(),
+    "Período: "+nDias(s)+(nDias(s)>1?" dias, ":" dia, ")+noites(s),"Horário para pegar a chave do sítio: "+f.hora+", no dia "+data(s.a),"Pessoas: "+f.pess,"",
+    "*MEUS DADOS*","Nome: "+f.nome,"WhatsApp: "+foneBonito(f.tel),"E-mail: "+f.mail,"",
+    "*VALORES*","Casa inteira: "+brl(v)];
+  if(f.pag==="tudo")l.push("Quero pagar tudo de uma vez no Pix, com 15% de desconto","Valor a pagar agora: "+brl(A.avista(v)));
+  else l.push("Quero pagar o sinal no Pix, com 5% de desconto no total","Total com o desconto: "+brl(A.noPix(v)),"Sinal a pagar agora (30%): "+brl(A.sinal(v)),"Restante antes da entrada: "+brl(A.noPix(v)-A.sinal(v)));
+  if(perguntas.length)l.push("","*MINHAS PERGUNTAS*",...perguntas);
+  l.push("","Pode me mandar a chave Pix e confirmar o horário?");
+  return WA+encodeURIComponent(l.join("\n"));
 }
-function desiste(){ativa=false;pendente=null;datasR=null;pag="";menu("Sem problema! Não reservei nada. Se quiser ver outra data ou tirar uma dúvida, estou aqui. 😊")}
-function recebePessoas(n){
-  if(n>10)return vic("A casa recebe até 10 pessoas. Vocês conseguem ir em até 10?",[{t:"Sim, vamos em 10",c:"wide",f:()=>{pess=10;passo()}},{t:"Não dá",c:"back",f:desiste}]);
-  pess=n;
-  passo(n<7?"Anotado! A casa é pensada para 7 a 10 pessoas, e o valor é o mesmo com menos gente. A gente confirma isso com você no WhatsApp, antes do pagamento.\n\n":"");
-}
-async function confirma(){
-  if(enviando)return;enviando=true;
-  const s=datasR;vic("Só um instante, estou segurando a sua data…");
+fic.addEventListener("submit",async e=>{
+  e.preventDefault();if(enviando||!datasR)return;
+  const f={nome:$("fNome").value.trim().replace(/\s+/g," "),tel:lerFone($("fTel").value),mail:$("fMail").value.trim(),pess:+$("fPess").value,hora:$("fHora").value,pag:fic.elements.fPag.value};
+  const err=$("fErr"),falta=(id,t)=>{err.textContent=t;err.hidden=false;if(id)$(id).focus()};err.hidden=true;
+  if(f.nome.length<2)return falta("fNome","Escreve o seu nome.");
+  if(f.tel.length<10||f.tel.length>11)return falta("fTel","Confere o WhatsApp: precisa do DDD e do número completo.");
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@.]{2,}$/.test(f.mail))return falta("fMail","Confere o e-mail, tipo voce@exemplo.com.");
+  if(!f.pess)return falta("fPess","Escolhe quantas pessoas vão.");
+  if(!f.hora)return falta("fHora","Escolhe a hora que você quer pegar a chave.");
+  const s=datasR,b=$("fBtn");enviando=true;b.disabled=true;b.textContent="Segurando sua data…";
+  nome=f.nome;pess=f.pess;
   try{
-    const obs=("Pela Vic · "+nPess()+" · vai pagar "+(pag==="tudo"?"tudo de uma vez":"o sinal")+(perguntas.length?" · Perguntas: "+perguntas.join(" / "):"")).slice(0,300);
-    const r=await A.reservar(s,nome,tel,obs),v=r.valor!=null?r.valor:s.v;
-    feita=WA+encodeURIComponent("Olá! Fiz uma pré-reserva com a Vic no site do Sítio Pascoal.\n• Código: "+r.codigo+"\n• Datas: "+(s.nome?"pacote de "+s.nome+", ":"")+dt(s)+" ("+noites(s)+")\n• Pessoas: "+pess+"\n• Nome: "+nome+"\n• WhatsApp: "+foneBonito(tel)+"\n• Casa inteira: "+brl(v)+"\n• Quero pagar: "+txtPag(v)+(perguntas.length?"\n• Minhas perguntas: "+perguntas.join(" / "):"")+"\n\nPode me mandar a chave Pix?");
-    const valorPag=pag==="tudo"?A.avista(v):A.sinal(v);
-    A.feita({codigo:r.codigo,ate:r.ate,valor:v,txtDatas:dt(s),wa:feita});
-    ativa=false;datasR=null;pag="";perguntas=[];espera("menu","Escreva sua dúvida ou uma data");
-    vic("Prontinho, "+primeiro()+"! 🎉 Sua data está segura até "+r.ate+".\nCódigo: "+r.codigo+"\n\nAgora falta só o pagamento de "+brl(valorPag)+". Toca no botão que o WhatsApp abre com tudo preenchido. É só enviar, e a gente te passa a chave Pix.",[{t:"Pagar pelo WhatsApp",c:"go",href:feita},VOLTA]);
+    const obs=("Pela Vic · "+f.pess+(f.pess>1?" pessoas":" pessoa")+" · chave às "+f.hora+" · "+f.mail+" · vai pagar "+(f.pag==="tudo"?"tudo de uma vez":"o sinal")+(perguntas.length?" · Perguntas: "+perguntas.join(" / "):"")).slice(0,500);
+    const r=await A.reservar(s,f.nome,f.tel,obs),v=r.valor!=null?r.valor:s.v;
+    feita=pedido(s,f,r,v);A.feita();ativa=false;datasR=null;perguntas=[];guarda.append(cal,fic);espera("menu","Escreva sua dúvida ou uma data");
+    // o navegador pode não deixar abrir sozinho; o botão verde faz o mesmo
+    const j=window.open(feita,"_blank");if(j)j.opener=null;
+    vic("Prontinho, "+primeiro()+"! 🎉 Sua data está segura até "+r.ate+".\nCódigo: "+r.codigo+"\n\nA mensagem com seus dados, os dias, os valores e o horário da chave já está pronta. "+(j?"Se o WhatsApp não abriu, toca no botão abaixo.":"Toca no botão abaixo para abrir o WhatsApp.")+" Lá é só apertar em enviar, e a gente te passa a chave Pix de "+brl(f.pag==="tudo"?A.avista(v):A.sinal(v))+".",[{t:"Enviar no WhatsApp",c:"go",href:feita},VOLTA]);
   }catch(x){
-    if(!x.negocio)vic("Não consegui fazer a pré-reserva agora. 😕 Pode ser a internet. Quer tentar de novo?",[{t:"Tentar de novo",c:"go",f:confirma},ZAP("Pedir pelo WhatsApp","Quero reservar "+dt(s)+", para "+nPess()+". Meu WhatsApp é "+foneBonito(tel)+"."),VOLTA]);
+    if(!x.negocio){falta("","Não consegui enviar agora. Pode ser a internet. Tenta de novo.");
+      botoes([ZAP("Pedir direto no WhatsApp","Quero reservar "+dt(s)+", para "+f.pess+(f.pess>1?" pessoas":" pessoa")+". Quero pegar a chave às "+f.hora+". Meu WhatsApp é "+foneBonito(f.tel)+" e meu e-mail é "+f.mail+"."),{t:"Mudar os dias",f:()=>proposta(datasR)},{...DUVIDA,c:""}])}
     else if(/pré-reservas em aberto/.test(x.message))vic("Você já tem pré-reservas esperando pagamento com esse WhatsApp. Confirma uma delas com a gente antes de fazer outra.",[ZAP("Falar no WhatsApp","Já tenho pré-reservas em aberto e quero confirmar."),VOLTA]);
-    else if(/WhatsApp com DDD/.test(x.message)){tel="";passo("Esse número não passou. ")}
-    else if(/Informe seu nome/.test(x.message)){nome="";passo("Esse nome não passou. ")}
-    else{datasR=null;await A.recarregar();vic(x.message+" Seus outros dados eu já guardei.",[DATAS,{t:"Feriados",f:()=>pacotes()},OUTROS,VOLTA]);espera("datas","Ex.: 10 a 12 de janeiro")}
-  }finally{enviando=false}
-}
+    else if(/WhatsApp com DDD/.test(x.message))falta("fTel","Esse WhatsApp não passou. Confere o número com DDD.");
+    else if(/Informe seu nome/.test(x.message))falta("fNome","Esse nome não passou. Confere para mim?");
+    else{ativa=false;datasR=null;enviando=false;await A.recarregar();pedeData(x.message+(/[.!]$/.test(x.message)?"":".")+" Seus dados eu já guardei. ")}
+  }finally{enviando=false;b.disabled=false;b.textContent="Enviar para o WhatsApp"}
+});
 
-// ----- respostas sobre a casa: só o que está escrito no site -----
+// ----- respostas sobre a casa: só o que o dono confirmou -----
 function precos(){
-  const s=datasR||pendente||(modo==="proposta"&&oferta);
-  if(s)return vic("Para "+dt(s)+", a casa inteira fica "+brl(s.v)+".\nNo Pix, com 5% de desconto: "+brl(A.noPix(s.v))+"\nTudo de uma vez no Pix, com 15% de desconto: "+brl(A.avista(s.v)),[...(datasR?[]:[{t:"Quero reservar",c:"go",f:()=>reservar(s)}]),DATAS,VOLTA]);
-  pedeData("O valor é da casa inteira e depende dos dias. ");
+  const s=datasR||pendente||A.marcada();
+  if(s)return vic("Para "+dt(s)+":\n\n"+contas(s.v)+"\n\nÉ o valor da casa toda, e não por pessoa.",[...(datasR?[]:[{t:"Quero reservar",c:"go",f:()=>ficha(s)}]),DATAS,VOLTA]);
+  pedeData("O valor é da casa inteira, e não por pessoa. Ele depende dos dias e da época do ano. No Pix tem 5% de desconto, e pagando tudo de uma vez, 15%.\n\n");
 }
 const curta=(t,...b)=>()=>vic(t,[...(b.length?b:[DATAS]),VOLTA]);
-const desconto=curta("Pagando no Pix você ganha 5% de desconto. Se pagar tudo de uma vez, ganha 15%. Me diz a data que eu já mostro quanto fica.");
-const pagar=curta("É simples, e eu faço tudo com você por aqui:\n1. Você me diz a data e eu mostro o valor.\n2. Eu pergunto quantas pessoas, seu nome e WhatsApp, e seguro a data por 24h.\n3. Você paga no Pix pelo WhatsApp e ganha 5% de desconto. O sinal de 30% já confirma. Se pagar tudo de uma vez, ganha 15%.\n4. Se pagou só o sinal, acerta o restante antes da entrada.",{t:"Quero reservar",c:"go",f:()=>pedeData()});
-const casa=()=>vic("A casa é só de vocês! 🏡\nPara 7 a 10 pessoas, com piscina com toboágua, deck com churrasqueira e mesa grande, varanda coberta, ar-condicionado nos quartos, cozinha completa e Wi-Fi. O pet também pode ir.",[{t:"Ver as fotos",c:"wide",mudo:true,f:()=>ir("ambientes")},DATAS,{t:"Onde fica",f:local},VOLTA]);
-const regras=curta("As regras são poucas:\n• De 7 a 10 pessoas.\n• Pets são bem-vindos. 🐾\n• Som e festa liberados, com som alto até meia-noite.\n• Entrada e saída com horário combinado pelo WhatsApp.");
-const local=()=>vic("Fica na Praia da Caponga, em Cascavel, Ceará. De carro, são uns 5 minutinhos até o mar. 🌊",[{t:"Abrir no Google Maps",c:"wide",href:"https://maps.app.goo.gl/s3MJbn8Euj82oUGo6"},DATAS,VOLTA]);
-const fotos={t:"Ver as fotos",mudo:true,f:()=>ir("ambientes")};
+const fotos={t:"Ver as fotos",mudo:true,f:()=>ir("fotos")};
+const desconto=curta("Tem sim! 😊\n• Pagando no Pix: 5% de desconto.\n• Pagando tudo de uma vez no Pix: 15% de desconto.\n\nMe diz os dias que eu já mostro quanto fica.",RESERVAR,DATAS);
+const pagar=curta("O pagamento é no Pix, e tem duas formas:\n\n• Só o sinal: você paga 30% agora para confirmar e o restante antes da entrada. O total sai com 5% de desconto.\n• Tudo de uma vez: 15% de desconto.\n\nPara reservar:\n1. Marca os dias no calendário e vê o valor.\n2. Preenche a ficha com nome, WhatsApp, e-mail e a hora de pegar a chave.\n3. Eu seguro a data por 24h e deixo a mensagem pronta no WhatsApp.\n4. Você envia, recebe a chave Pix e paga. Pronto, está confirmado!",RESERVAR);
+const chave=curta("Na ficha da reserva você escolhe a hora que quer pegar a chave do sítio, no dia da entrada. Esse horário vai junto com o seu pedido, e a gente confirma no WhatsApp.\n\nO horário da saída também é combinado por lá. 🔑",RESERVAR,DATAS);
+const casa=()=>vic("A casa é só de vocês! 🏡 Ninguém mais divide o espaço.\n\n• Para 7 a 10 pessoas\n• Piscina com toboágua\n• Deck de madeira lá no alto, com churrasqueira e mesa grande\n• Varanda grande coberta\n• Quartos com ar-condicionado\n• Sala de pé-direito alto\n• Cozinha completa\n• Wi-Fi\n• Terreno murado\n• O pet pode ir junto\n\nFica a uns 5 minutinhos de carro da praia.",[{...fotos,c:"wide"},{t:"Quartos",f:quartos},{t:"Piscina e churrasco",f:lazer},DATAS,{t:"Onde fica",f:local},VOLTA]);
+const quartos=curta("Os quartos têm ar-condicionado, camas de casal e de solteiro, beliche, cortinas e guarda-roupa. A casa recebe de 7 a 10 pessoas.",fotos,DATAS);
+const cozinha=curta("A cozinha é completa: fogão, geladeira, bebedouro e bancada com banquetas. Ela fica junto da sala.",fotos,DATAS);
+const lazer=curta("Tem piscina com toboágua, bem do lado do deck. 🏊\nNo deck de madeira, lá no alto, ficam a churrasqueira e uma mesa grande para a turma toda. 🍖 E ainda tem a varanda coberta.",fotos,DATAS);
+const regras=curta("As regras são poucas:\n\n• A casa recebe de 7 a 10 pessoas.\n• Pets são bem-vindos. 🐾\n• Som e festa são liberados, com som alto só até meia-noite. 🎶\n• Nos feriados, a casa é alugada só no pacote inteiro.\n• O horário de entrada e de saída é combinado pelo WhatsApp.");
+const local=()=>vic("Fica na Praia da Caponga, em Cascavel, Ceará. De carro, são uns 5 minutinhos até o mar. 🌊\n\nNo mapa você vê o caminho saindo de onde estiver.",[{t:"Abrir no Google Maps",c:"wide",href:"https://maps.app.goo.gl/s3MJbn8Euj82oUGo6"},DATAS,VOLTA]);
 function naoSei(t){
   if(feita&&!ativa)return vic("Essa eu prefiro não chutar. 😊 Como você já tem a pré-reserva, pergunta para a gente no WhatsApp.",[ZAP("Perguntar no WhatsApp","Minha dúvida: "+t),VOLTA]);
   const p=t.slice(0,120);if(!perguntas.includes(p)){perguntas.push(p);perguntas=perguntas.slice(-3)}
-  vic("Essa eu não sei com certeza e prefiro não chutar. 😊 Anotei sua pergunta: ela vai junto com o seu pedido, e a gente te responde no WhatsApp antes de você pagar.",[DATAS,VOLTA]);
+  vic("Essa eu não sei com certeza e prefiro não chutar. 😊 Anotei sua pergunta: ela vai junto com o seu pedido, e a gente te responde no WhatsApp antes de você pagar.\n\nSe quiser a resposta já, pode perguntar direto.",[ZAP("Perguntar no WhatsApp","Minha dúvida: "+t),DATAS,VOLTA]);
 }
 function pessoas(n){
   if(n>10)return vic("A casa recebe de 7 a 10 pessoas. Para "+n+" não dá. 😕 Se conseguirem ir em até 10, eu vejo a data para vocês.",[DATAS,VOLTA]);
-  if(n&&!ativa){pess=n;return pedeData(n<7?"Anotado, "+nPess()+". A casa é pensada para 7 a 10, e o valor é o mesmo com menos gente. A gente confirma isso com você no WhatsApp, antes do pagamento.\n\n":"Anotado, "+nPess()+"! ")}
+  if(n&&!ativa){pess=n;return pedeData("Anotado, "+n+(n>1?" pessoas":" pessoa")+"! "+(n<7?"A casa é pensada para 7 a 10, e o valor é o mesmo com menos gente. A gente confirma isso no WhatsApp, antes do pagamento.\n\n":""))}
   vic("A casa recebe de 7 a 10 pessoas, e o valor é pela casa inteira.",[DATAS,{t:"Quanto custa",f:precos},VOLTA]);
 }
 
@@ -234,23 +253,23 @@ const FERIADO=[[/\bnatal\b/,/natal/],[/reveillon|\bano novo|\bvirada\b/,/reveill
 const REGRAS=[
   [/desconto|promoc|mais barato|abaixa|negoci|melhor preco/,desconto],
   [/cancel|desist|remarc|reembols|devolv|estorno/,naoSei],
-  [/cartao|parcel|boleto|dinheiro|credito|debito/,curta("O pagamento é no Pix: 30% de sinal para confirmar e o restante antes da entrada. No Pix tem 5% de desconto, e pagando tudo de uma vez, 15%. Outra forma dá para combinar no WhatsApp, na hora do pagamento.")],
+  [/cartao|parcel|boleto|dinheiro|credito|debito/,curta("O pagamento é no Pix: 30% de sinal para confirmar e o restante antes da entrada. No Pix tem 5% de desconto, e pagando tudo de uma vez, 15%. Se precisar de outra forma, pergunta para a gente no WhatsApp.")],
   [/toalha|roupa de cama|lencol|travesseiro|estaciona|garagem|\bvagas?\b|gerador|televis|\btv\b|freezer|limpeza|caseiro|roupas? de|berco|mercado|farmacia|energia|voltagem|cadeirante|acessib/,naoSei],
   [/quantos quartos|quantas camas|quantos banheiros|banheiro|suite/,naoSei],
   [/\bpets?\b|cachorr|\bgatos?\b|\bcao\b|\bcaes\b|animal|animais|bicho/,curta("Pode levar sim! 🐾 Pets são bem-vindos no sítio.")],
   [/\bsom\b|festa|paredao|musica|barulho|aniversario|casamento|evento|confraterniza|churrasco com/,curta("Som e festa são liberados! 🎶 Som alto só até meia-noite. A casa recebe de 7 a 10 pessoas.")],
-  [/check.?in|check.?out|que horas|horario|\bhoras?\b/,curta("O horário de entrada e saída é combinado pelo WhatsApp, junto com a reserva.")],
+  [/check.?in|check.?out|que horas|horario|\bhoras?\b|\bchaves?\b(?!.*pix)/,chave],
   [/crianca|bebe\b/,naoSei],
   [/pessoas|capacidade|convidad|adultos/,()=>pessoas(0)],
   [/como (eu )?(faco|funciona|reserv|pag|alug)|sinal|\bpix\b|pagamento|pagar|pre.?reserva/,pagar],
   [/feriado|pacote/,()=>pacotes()],
   [/quanto|valor|preco|custa|diaria|tabela|orcamento/,precos],
-  [/piscina|toboagua|escorreg/,curta("Tem piscina com toboágua, bem do lado do deck. 🏊",fotos,DATAS)],
-  [/churras/,curta("Tem churrasqueira no deck de madeira, com mesa grande para a turma toda. 🍖",fotos,DATAS)],
+  [/piscina|toboagua|escorreg/,lazer],
+  [/churras/,lazer],
   [/wi.?fi|internet/,curta("Tem Wi-Fi na casa.")],
   [/ar.condicionado|\bar\b|climatiz/,curta("Os quartos têm ar-condicionado.",fotos,DATAS)],
-  [/cozinha|geladeira|fogao|utensil/,curta("A cozinha é completa: fogão, geladeira, bebedouro e bancada com banquetas.",fotos,DATAS)],
-  [/quarto|camas?\b|beliche|dormir/,curta("Os quartos têm ar-condicionado, camas de casal e de solteiro, beliche, cortinas e guarda-roupa.",fotos,DATAS)],
+  [/cozinha|geladeira|fogao|utensil/,cozinha],
+  [/quarto|camas?\b|beliche|dormir/,quartos],
   [/onde|endereco|localiz|\bfica\b|praia|distancia|longe|perto|\bmar\b|mapa|como chego|caponga/,local],
   [/fotos?\b|imagens|video/,()=>vic("Tem foto de cada canto da casa aqui no site. 📷",[{...fotos,c:"wide"},DATAS,VOLTA])],
   [/fim de semana|final de semana|\bfds\b|data|livre|disponi|agenda|vago|reserv|alug|\bsexta|\bsabado|\bdomingo/,()=>datas()],
@@ -271,48 +290,36 @@ function entende(t){
   if(/quant[ao]s (pessoas|cabem)|\bcabem?\b|capacidade/.test(s))return()=>pessoas(0);
   const r=REGRAS.find(x=>x[0].test(s));return r?()=>r[1](t):null;
 }
-const NUM={um:1,uma:1,dois:2,duas:2,tres:3,quatro:4,cinco:5,seis:6,sete:7,oito:8,nove:9,dez:10,onze:11,doze:12,treze:13,quinze:15,vinte:20};
-function lerPessoas(t){
-  const s=limpa(t).replace(/\b[a-z]+\b/g,w=>NUM[w]||w).replace(/\d+\s*(?:cachorr|pet|gat|cao|caes)\w*/g,"");
-  const n=(s.match(/\d+/g)||[]).map(Number);if(!n.length||n.some(x=>x>200))return 0;
-  const soma=n.length>1&&/\d[^\d]*(\+|\be\b|\bmais\b|,)/.test(s)&&!/\bou\b|\d\s*(a|ate|-)\s*\d|grupo/.test(s);
-  return (soma?n.reduce((a,b)=>a+b):Math.max(...n))+(/\beu\b.*\be\b/.test(s)?1:0);
-}
+// "até dia 14", "2 noites": conta a saída a partir da entrada já marcada
+const NUM={uma:1,um:1,dois:2,duas:2,tres:3,quatro:4,cinco:5,seis:6,sete:7,oito:8,nove:9,dez:10};
 function lerFone(t){let d=t.replace(/\D/g,"");if(d.length>11&&d.startsWith("55"))d=d.slice(2);if(d.length>10&&d[0]==="0")d=d.slice(1);return d}
 const lerNome=t=>t.replace(/^(oi|ol[aá])[,!\s]+/i,"").replace(/^(meu nome [eé]|me chamo|eu sou|sou|[eé])\s+(o\s+|a\s+)?/i,"").replace(/[.!,]+$/,"").trim().slice(0,60);
-const SIM=/^(sim|s|ok|okay|quero|claro|pode|bora|isso|beleza|blz|certo|confirm\w*|reserv\w*|ta|tudo)( (sim|ser|quero|mesmo|certo|bom|reservar|confirmar|por favor|essa|esse|tudo certo))*$/;
+const SIM=/^(sim|s|ok|okay|quero|claro|pode|bora|isso|beleza|blz|certo|confirm\w*|reserv\w*|ta|tudo|continu\w*)( (sim|ser|quero|mesmo|certo|bom|reservar|confirmar|por favor|essa|esse|tudo certo))*$/;
 const NAO=/^(nao|n)( (quero|agora|ainda|obrigad[oa]|dizer|precisa))*$/;
 const PARA=/^(quero )?(cancela\w*|desist\w*|parar|sair|deixa (pra la|para la)|esquece)( (a |minha )?(reserva|tudo|isso))?$/;
 // é um nome? "Marco" sem cedilha é gente, não é o mês
 const pareceNome=(t,r)=>!/[?\d]/.test(t)&&t.split(/\s+/).length<=6&&lerNome(t).length>1&&(!r||/^\s*(?:meu nome [eé] |me chamo |sou o )?marco\b/i.test(t));
-// o que fazer com a resposta em cada pergunta da reserva; devolve true quando entendeu
+// o que fazer com a resposta em cada momento; devolve true quando entendeu
 const ETAPA={
-  proposta(t,s){if(SIM.test(s))return reservar(oferta),true;if(NAO.test(s))return datas(),true},
+  proposta(t,s){if(SIM.test(s))return SEGUE.f(),true;if(NAO.test(s))return pedeData("Sem problema! "),true},
+  datas(t,s){if(SIM.test(s)&&A.marcada())return SEGUE.f(),true},
   saida(t,s){
+    if(SIM.test(s)&&A.marcada())return SEGUE.f(),true;
     let b=null,m;
     if(m=s.match(/^(?:(?:ate|o|no|dia|ao)\s+)*(\d{1,2})$/)){const d=+m[1],mm=entrada.getMonth()+(d<entrada.getDate()?1:0);b=new Date(entrada.getFullYear(),mm,d);if(b.getDate()!==d)b=null}
-    else if(m=s.match(/\b(\d{1,2}|uma?|duas|dois|tres|quatro|cinco)\s+(noite|dia)s?\b/))b=A.mais(entrada,(NUM[m[1]]||+m[1])-(m[2]==="dia"?1:0));
+    else if(m=s.match(/\b(\d{1,2}|uma?|duas|dois|tres|quatro|cinco|seis|sete|oito|nove|dez)\s+(noite|dia)s?\b/))b=A.mais(entrada,(NUM[m[1]]||+m[1])-(m[2]==="dia"?1:0));
     else if(/so (esse|um|o) dia|mesmo dia/.test(s))b=entrada;
     else{const d=lerData(t);if(d&&!d.mes&&!d.ruim&&+d.a===+d.b)b=d.b}
     if(!b||b<entrada)return;
     if(+b===+entrada){const x=A.ver(b,b);return x?(proposta(x),true):undefined}
     return responderData({a:entrada,b}),true;
   },
-  rPessoas(t){if(/\?/.test(t)||lerData(t))return;const n=lerPessoas(t);if(n)return recebePessoas(n),true;if(!entende(t))return vic("Me diz só o número de pessoas, por favor. 😊",[7,8,9,10].map(n=>({t:n+" pessoas",f:()=>{pess=n;passo()}}))),true},
-  rNome(t,s){if(NAO.test(s)||SIM.test(s))return passo("Para segurar a data eu preciso de um nome. "),true;if(pareceNome(t,entende(t))){nome=lerNome(t);return passo(),true}},
-  rTel(t){
-    const d=lerFone(t);
-    if(d.length>=10&&d.length<=11&&d[0]!=="0"){tel=d;return passo(),true}
-    if(d.length>=7&&!lerData(t))return vic(d.length<10?"Acho que faltou o DDD. Me manda o número completo, tipo (85) 9 0000-0000.":"Esse número ficou comprido demais. Confere e me manda de novo, com DDD?"),true;
-    if(!entende(t)&&!/\?/.test(t))return vic("Preciso do seu WhatsApp com DDD para segurar a data, tipo (85) 9 0000-0000."),true;
-  },
-  rPag(t,s){if(/\?/.test(t))return;const tudo=/tudo|inteir|total|\b15\b|a vista|segund/.test(s),sin=/sinal|\b30\b|\b5\b|parte|metade|primeir/.test(s);if(tudo!==sin){pag=tudo?"tudo":"sinal";return passo(),true}if(!entende(t))return passo(),true},
-  rConf(t,s){if(SIM.test(s))return confirma(),true;if(NAO.test(s)||/^(corrig|mudar|trocar|errad)/.test(s))return corrige(),true}
+  ficha(t,s){if(SIM.test(s)||/^\S+@\S+$/.test(t)||lerFone(t).length>9&&!lerData(t))return ficha(datasR,"Para eu mandar tudo certinho, preenche na ficha aqui embaixo e toca em “Enviar para o WhatsApp”. 😊"),true}
 };
 $("vF").addEventListener("submit",e=>{
   e.preventDefault();let t=inp.value.trim();if(!t||enviando)return;inp.value="";eu(t);
   const s=limpa(t).replace(/[,.!]+/g," ").replace(/\s+/g," ").trim();
-  if((ativa||pendente)&&PARA.test(s))return desiste();
+  if((ativa||pendente||!feita&&!/cancel/.test(s))&&PARA.test(s))return desiste();
   if(ETAPA[modo]&&ETAPA[modo](t,s))return;
   // só os números dos dias, sem mês: vale o próximo
   if(/^\d{1,2}(\s*(a|e|ate|ao|-)\s*\d{1,2})?$/.test(s))t="dia "+t;
@@ -327,45 +334,46 @@ $("vF").addEventListener("submit",e=>{
   }
   // "10 a 12 de janeiro para 8 pessoas": guarda as pessoas também
   const n=limpa(t).match(/\b(\d{1,2})\s*(?:pessoas|adultos|convidad|amigos)/);if(n&&+n[1]<=10&&lerData(t))pess=+n[1];
-  if(!r&&SIM.test(s))return ativa?passo():seguir();
+  if(!r&&SIM.test(s))return ativa&&datasR?ficha(datasR):pendente?seguir():pedeData();
   if(!r&&NAO.test(s))return menu("Tudo bem! Se precisar, é só escolher uma opção ou me escrever.");
-  pausa=(ativa&&modo[0]==="r")||(!!pendente&&modo==="nome");
+  pausa=(ativa&&modo==="ficha")||(!!pendente&&modo==="nome");
   try{r?r():naoSei(t)}finally{pausa=false}
 });
 const SEMNOME={t:"Prefiro não dizer",c:"back",mudo:true,f:()=>seguir("Sem problema! ")};
 
-// ----- abrir, fechar e levar até a parte do site -----
+// ----- a tela da Vic: tem endereço próprio (#vic), e o voltar do celular fecha -----
 const OI="Oi! Que bom ter você aqui. 😊 Eu sou a Vic, assistente virtual do Sítio Pascoal. ";
+const naVic=()=>!!(history.state&&history.state.vic);
 function mostra(){
+  if(!naVic())history.pushState({vic:1},"","#vic");
   if(!dlg.open)dlg.showModal();document.documentElement.classList.add("vic-on");btn.classList.add("hide","notip");
   if(matchMedia("(hover:hover)").matches)inp.focus();else $("vicX").focus();
 }
 function pedeNome(pre){espera("nome","Seu nome ou sua dúvida");vic(pre+"Como posso te chamar?",[SEMNOME])}
 function abre(){
   mostra();
-  if(log.children.length)return desce();
+  if(log.children.length)return;
   pedeNome(OI);
 }
-// os botões de reservar da página: s é a data escolhida; direto quando a pessoa já viu o valor no calendário
-function agendar(s,direto){
+// os botões de reservar da página: s é a data que a pessoa tocou
+function agendar(s){
   const nova=!log.children.length;mostra();
   if(enviando)return;
-  pausa=false;
-  if(!s)return nova?pedeNome(OI+"Eu faço a sua reserva por aqui. "):ativa?passo():pendente&&!nome?pedeNome(""):seguir();
-  if(!nova)eu((direto?"Quero reservar ":"Quanto fica ")+(s.nome?"o pacote de "+s.nome+", ":"")+"de "+dt(s)+(direto?"":"?"));
-  if(direto){pendente=null;datasR=s;ativa=true;return passo(nova?OI+"Vou fazer a sua reserva de "+dt(s)+". ":"")}
+  pausa=false;quer=true;
+  if(!s)return nova?pedeNome(OI+"Eu mostro os valores e faço a sua reserva por aqui. "):ativa&&datasR?ficha(datasR):modo==="nome"?pedeNome(""):seguir();
+  if(!nova)eu("Quanto fica "+(s.nome?"o pacote de "+s.nome+", ":"")+"de "+dt(s)+"?");
   pendente=s;
-  if(nome||ativa)return proposta(s);
-  pedeNome(nova?OI+"Já vou te dizer o valor "+(s.nome?"do pacote de "+s.nome:"de "+dt(s))+". ":"Já te digo o valor. ");
+  if(nome||modo&&modo!=="nome")return proposta(s);
+  pedeNome((nova?OI:"")+"Já te digo o valor "+(s.nome?"do pacote de "+s.nome:"de "+dt(s))+". ");
 }
 function fecha(){dlg.close()}
-function ir(id){fecha();document.getElementById(id).scrollIntoView()}
-dlg.addEventListener("close",()=>{document.documentElement.classList.remove("vic-on");btn.classList.remove("hide")});
-dlg.addEventListener("click",e=>{if(e.target===dlg)fecha()});
+function ir(id){fecha();setTimeout(()=>document.getElementById(id).scrollIntoView(),150)}
+dlg.addEventListener("close",()=>{document.documentElement.classList.remove("vic-on");btn.classList.remove("hide");if(naVic())history.back()});
+addEventListener("popstate",()=>{if(naVic()){if(!dlg.open)abre()}else if(dlg.open)dlg.close()});
 $("vicX").onclick=fecha;btn.onclick=abre;
 document.querySelectorAll("[data-vic]").forEach(b=>b.addEventListener("click",e=>{e.preventDefault();agendar()}));
 setTimeout(()=>btn.classList.add("notip"),9000);
-// no celular, a Vic sai da frente enquanto a pessoa preenche a reserva
-new IntersectionObserver(es=>btn.classList.toggle("longe",es[0].isIntersecting),{rootMargin:"-45% 0px -10% 0px"}).observe($("agBox"));
-window.VIC={agendar,entende,lerData,lerPessoas,lerFone};
+window.VIC={agendar,marcou,entende,lerData,lerFone};
+// link direto para a conversa: sitio-pascoal.github.io/#vic
+if(location.hash==="#vic"){if(!naVic())history.replaceState(null,"",location.pathname+location.search);abre()}
 })();

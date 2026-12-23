@@ -13,11 +13,7 @@ const FOTOS=[
   ["quarto-ar","Quarto com ar-condicionado","quartos"],
   ["quarto","Quarto com cômoda","quartos"]
 ].map(([f,c,a])=>({s:"fotos/"+f+".jpg",c,a}));
-const AMB={
-  quartos:["Quartos","Ar-condicionado, camas de casal e de solteiro, beliche, cortinas e guarda-roupa."],
-  externa:["Área externa","Piscina com toboágua, deck elevado com passarela, churrasqueira e varanda coberta, em terreno murado."],
-  sala:["Sala e cozinha","Sala de pé-direito alto ligada aos quartos. Cozinha com fogão, geladeira, bebedouro e bancada com banquetas."]
-};
+const AMB={externa:"Área externa",quartos:"Quartos",sala:"Sala e cozinha"};
 (function(){
   const $=id=>document.getElementById(id);
   // foto em tela cheia
@@ -34,19 +30,16 @@ const AMB={
   // ambientes
   function amb(k){
     [...$("ambTabs").children].forEach(b=>{const on=b.dataset.k===k;b.classList.toggle("on",on);b.setAttribute("aria-pressed",on)});
-    $("ambTxt").textContent=AMB[k][1];$("ambGrid").innerHTML="";
+    $("ambGrid").innerHTML="";
     FOTOS.forEach((p,i)=>{if(p.a!==k)return;const b=document.createElement("button"),im=document.createElement("img");im.loading="lazy";im.src=p.s;im.alt=p.c;b.append(im);b.onclick=()=>abrir(i);$("ambGrid").append(b)});
   }
-  Object.keys(AMB).forEach(k=>{const b=document.createElement("button");b.textContent=AMB[k][0];b.dataset.k=k;b.onclick=()=>amb(k);$("ambTabs").append(b)});
-  amb("quartos");
+  Object.keys(AMB).forEach(k=>{const b=document.createElement("button");b.textContent=AMB[k];b.dataset.k=k;b.onclick=()=>amb(k);$("ambTabs").append(b)});
+  amb("externa");
   // menu acompanha a rolagem
   const links=[...document.querySelectorAll("#nav a")],secs=links.map(a=>document.querySelector(a.getAttribute("href")));
   const marcar=()=>{let at=null;secs.forEach(s=>{if(s.getBoundingClientRect().top<=innerHeight*.35)at=s});if(innerHeight+scrollY>=document.body.scrollHeight-4)at=secs[secs.length-1];
     links.forEach((a,i)=>a.classList.toggle("on",secs[i]===at))};
   addEventListener("scroll",marcar,{passive:true});marcar();
-  // barra do celular some quando a pessoa já está no cartão ou no calendário
-  const vis=new Set(),io=new IntersectionObserver(es=>{es.forEach(e=>e.isIntersecting?vis.add(e.target):vis.delete(e.target));$("mbar").classList.toggle("off",vis.size>0)},{rootMargin:"-80px 0px -80px 0px"});
-  [document.querySelector(".cartao"),$("agenda")].forEach(el=>io.observe(el));
 })();
 
 // ===== agenda online (Supabase): datas livres de verdade =====
@@ -70,7 +63,7 @@ let mes=new Date(hoje.getFullYear(),hoje.getMonth(),1);
 const mesMin=new Date(mes),mesMax=new Date(hoje.getFullYear(),hoje.getMonth()+MESES_MAX-1,1);
 // se não sobra nenhum fim de semana neste mês, já abre no próximo
 if(!(function(){for(let d=new Date(hoje);d.getMonth()===hoje.getMonth();d=add(d,1))if(fs(d))return true;return false})())mes=new Date(hoje.getFullYear(),hoje.getMonth()+1,1);
-let modo="fds",sel=null,pend=null,ocup=new Map(),online=true,ok=null;
+let sel=null,pend=null,ocup=new Map(),online=true,mostrar=6;
 
 const limite=ms=>AbortSignal.timeout?AbortSignal.timeout(ms):undefined;
 async function rpc(fn,body){
@@ -121,12 +114,12 @@ async function carregar(precos){
   }catch(e){online=false}
   $("agLoad").hidden=true;
   if(sel&&!livre(sel.a,sel.b)){sel=null}
-  render();proximas();feriados();
+  render();proximas();
 }
 function estado(d){if(d<hoje)return"past";return ocup.get(ymd(d))||"livre"}
 function livre(a,b){for(let d=new Date(a);d<=b;d=add(d,1))if(estado(d)!=="livre")return false;return true}
 function fimDeSemana(d){const dw=d.getDay();const sexta=add(d,dw===5?0:dw===6?-1:-2);return{a:sexta,b:add(sexta,2)}}
-function ehFds(s){return s&&s.a.getDay()===5&&(s.b-s.a)/864e5===2}
+
 
 function mesHTML(m,cls){
   const ini=new Date(m.getFullYear(),m.getMonth(),1),n=new Date(m.getFullYear(),m.getMonth()+1,0).getDate();
@@ -149,110 +142,66 @@ function render(){
   const m2=new Date(mes.getFullYear(),mes.getMonth()+1,1);
   $("agMonths").innerHTML=mesHTML(mes,"m1")+mesHTML(m2,"m2");
   $("agPrev").disabled=+mes<=+mesMin;$("agNext").disabled=+mes>=+mesMax;
-  [...document.querySelectorAll("#agModes button")].forEach(b=>{const on=b.dataset.m===modo;b.classList.toggle("on",on);b.setAttribute("aria-pressed",on)});
-  $("agTip").textContent=modo==="fds"?"Toque em uma sexta, sábado ou domingo":pend?"Agora toque no dia da saída":"Toque no dia da entrada";
+  $("agTip").textContent=pend?"Agora toque no dia da saída":sel?"Quer mudar? Toque em outro dia":"Toque no dia da entrada";
   caixa();
 }
 function txtPeriodo(s){const dias=Math.round((s.b-s.a)/864e5)+1;return dias>1?dias+" dias · "+(dias-1)+(dias===2?" noite":" noites"):"1 dia, sem pernoite"}
 function caixa(){
   const box=$("agBox");
-  if(ok){
-    box.innerHTML='<div class="ag-ok"><span class="eyebrow">Pré-reserva feita 🎉</span><h3>'+esc(ok.txtDatas)+'</h3>'+
-      '<p class="hint">Suas datas estão seguras até <b>'+esc(ok.ate)+'</b>. Manda a mensagem no WhatsApp pra receber a chave Pix'+(ok.valor?'. No Pix, com 5% de desconto, a casa fica por <b>'+brl(noPix(ok.valor))+'</b>, e o sinal é de <b>'+brl(sinal(ok.valor))+'</b>. Pagando tudo de uma vez, com 15% de desconto, fica por <b>'+brl(avista(ok.valor))+'</b>':'')+'.</p>'+
-      '<span class="code">'+esc(ok.codigo)+'</span></div>'+
-      '<a class="btn btn-p" href="'+ok.wa+'" target="_blank" rel="noopener">Enviar no WhatsApp</a>'+
-      '<button class="ag-link" id="agNova">Escolher outras datas</button>';
-    $("agNova").onclick=()=>{ok=null;sel=null;pend=null;render()};return;
-  }
   if(!sel){
-    box.innerHTML='<span class="eyebrow">Sua reserva</span><h3>Escolha as datas</h3><p class="hint">'+
-      (modo==="fds"?"Toque em um fim de semana livre e a gente seleciona de sexta a domingo.":"Toque no dia da entrada e depois no dia da saída. O valor aparece aqui na hora.")+'</p>'+
-      (online?"":'<p class="ag-err">Não consegui carregar a agenda agora. Você ainda pode escolher a data e mandar no WhatsApp, que a gente confirma.</p>');
+    box.innerHTML='<p class="hint">'+(pend?"Entrada: <b>"+SEML[pend.getDay()]+" "+br(pend)+"</b>. Para ficar só esse dia, toque nele de novo.":"Pode marcar quantos dias quiser. O valor aparece aqui na hora.")+'</p>';
     return;
   }
-  const pk=pacoteExato(sel),fd=ehFds(sel),tp=temporada(sel.a),val=temPrecos?valor(sel):null;
+  const pk=pacoteExato(sel),val=valor(sel);
   const txt=SEML[sel.a.getDay()]+" "+br(sel.a)+" a "+SEML[sel.b.getDay()]+" "+br(sel.b);
-  const tipo=pk?"Pacote "+pk.nome:fd?"Fim de semana · "+tp.nome.toLowerCase().replace(/^(alta|média|baixa)$/,"temporada $1"):"Valor";
-  box.innerHTML='<span class="eyebrow">Sua reserva</span><h3>'+txt.charAt(0).toUpperCase()+txt.slice(1)+'</h3>'+
-    '<ul class="ag-sum"><li><span>Período</span><b>'+txtPeriodo(sel)+'</b></li>'+
-    (val?'<li class="tot"><span>'+esc(tipo)+'</span><b>'+brl(val)+'</b></li><li><span>No Pix, com 5% de desconto</span><b>'+brl(noPix(val))+'</b></li><li><span>Sinal para confirmar (30%)</span><b>'+brl(sinal(val))+'</b></li><li><span>Tudo de uma vez no Pix, com 15% de desconto</span><b>'+brl(avista(val))+'</b></li><li><span>Dividindo por 10 pessoas</span><b>'+brl(Math.ceil(val/10))+' cada</b></li>':'<li><span>Valor</span><b>combinado no WhatsApp</b></li>')+'</ul>'+
-    (vicPode()?'<button class="btn btn-p" id="agVic">Reservar com a Vic</button><p class="hint">Ela faz a sua pré-reserva em poucas perguntas.</p>':
-      '<a class="btn btn-p" id="agVic" target="_blank" rel="noopener" href="'+FONE_WA+"?text="+encodeURIComponent("Olá! Vim pelo site do Sítio Pascoal e quero reservar.\n• Datas: "+txt+" ("+txtPeriodo(sel)+")"+(val?"\n• Valor: "+brl(val):"")+"\n\nEssas datas estão livres?")+'">Pedir no WhatsApp</a>')+
-    '<button class="ag-link" id="agLimpa">Limpar escolha</button>';
-  $("agLimpa").onclick=()=>{sel=null;pend=null;render()};
-  if(vicPode())$("agVic").onclick=()=>VIC.agendar({...sel,nome:pk&&pk.nome,v:val},true);
+  box.innerHTML='<h3>'+(pk?"Pacote de "+esc(pk.nome):txt.charAt(0).toUpperCase()+txt.slice(1))+'</h3>'+
+    '<ul class="ag-sum"><li><span>'+(pk?txt:"Período")+'</span><b>'+txtPeriodo(sel)+'</b></li>'+
+    '<li class="tot"><span>Casa inteira</span><b>'+brl(val)+'</b></li><li><span>No Pix, com 5% de desconto</span><b>'+brl(noPix(val))+'</b></li><li><span>Sinal para confirmar (30%)</span><b>'+brl(sinal(val))+'</b></li><li><span>Tudo de uma vez no Pix, com 15% de desconto</span><b>'+brl(avista(val))+'</b></li></ul>'+
+    '<button type="button" class="ag-link" id="agLimpa">Limpar escolha</button>';
+  $("agLimpa").onclick=()=>{sel=null;pend=null;mudou()};
 }
-// toda reserva passa pela Vic; sem ela (navegador antigo) ou sem agenda, sobra o WhatsApp
-function vicPode(){return pronta()&&!!(window.VIC&&VIC.agendar)}
-function verValor(s){if(vicPode())VIC.agendar({...s,v:valor(s)});else escolher(s.a,s.b)}
+// a escolha mudou no calendário: a Vic troca os botões de baixo
+function mudou(){render();if(window.VIC)VIC.marcou(marcada())}
+function marcada(){if(!sel)return null;const pk=pacoteExato(sel);return{...sel,nome:pk&&pk.nome,v:valor(sel)}}
+function verValor(s){if(window.VIC)VIC.agendar({...s,v:valor(s)});else location.href=FONE_WA+"?text="+encodeURIComponent("Olá! Vi o site do Sítio Pascoal e quero saber o valor de "+porExtenso(s)+".")}
 function clicar(k){
-  const d=parse(k);if(estado(d)!=="livre")return;ok=null;
-  // dia de pacote fechado: seleciona o pacote inteiro
+  const d=parse(k);if(estado(d)!=="livre")return;
+  const nao=(t,p)=>{pend=p||null;sel=null;mudou();$("agTip").textContent=t};
+  // dia de pacote fechado: marca o pacote inteiro
   const pk=pacoteDe(d);
   if(pk){
-    pend=null;
-    if(pk.a<hoje||!livre(pk.a,pk.b)){sel=null;render();$("agTip").textContent="O pacote "+pk.nome+" já tem dia reservado.";return}
-    sel={a:pk.a,b:pk.b};render();irCaixa();return;
+    if(pk.a<hoje||!livre(pk.a,pk.b))return nao("O pacote de "+pk.nome+" já tem dia reservado.");
+    pend=null;sel={a:pk.a,b:pk.b};mudou();$("agTip").textContent=pk.nome+" é alugado só no pacote inteiro.";return irCaixa();
   }
-  if(modo==="fds"&&!pend){
-    if(!fs(d)){modo="outra";pend=d;sel=null;render();return}
-    const w=fimDeSemana(d);
-    const cp=choquePacote(w.a,w.b);
-    if(cp){modo="outra";pend=d;sel=null;render();$("agTip").textContent="Esse fim de semana encosta no pacote "+cp.nome+". Escolha a saída.";return}
-    if(w.a<hoje||!livre(w.a,w.b)){
-      const a=w.a<hoje?hoje:w.a;
-      if(livre(a,w.b)){sel={a,b:w.b}}else{modo="outra";pend=d;sel=null;$("agTip").textContent="Esse fim de semana tem dia ocupado. Escolha a entrada e a saída.";render();return}
-    }else sel=w;
-    pend=null;render();irCaixa();return;
-  }
-  if(!pend){pend=d;sel=null;render();return}
+  if(!pend){pend=d;sel=null;return mudou()}
   let a=pend,b=d;if(b<a)[a,b]=[b,a];
-  if(!livre(a,b)){pend=d;sel=null;render();$("agTip").textContent="Tem dia ocupado no meio. Escolha outra saída.";return}
+  if(!livre(a,b))return nao("Tem dia ocupado no meio. Escolha outra saída.",d);
   const cp=choquePacote(a,b);
-  if(cp){pend=d;sel=null;render();$("agTip").textContent=cp.nome+" é pacote fechado ("+br(cp.a)+" a "+br(cp.b)+"). Escolha outra saída.";return}
-  if((b-a)/864e5>14){pend=d;sel=null;render();$("agTip").textContent="Máximo de 15 dias. Escolha de novo.";return}
-  sel={a,b};pend=null;render();irCaixa();
+  if(cp)return nao(cp.nome+" é pacote fechado ("+br(cp.a)+" a "+br(cp.b)+"). Escolha outra saída.",d);
+  if((b-a)/864e5>30)return nao("São até 31 dias por reserva. Escolha de novo.",d);
+  sel={a,b};pend=null;mudou();irCaixa();
 }
-function irCaixa(){setTimeout(()=>{if(matchMedia("(min-width:901px)").matches){const n=$("agVic");if(n)n.focus({preventScroll:true})}else $("agBox").scrollIntoView({behavior:"smooth",block:"start"})},60)}
+function irCaixa(){setTimeout(()=>$("agBox").scrollIntoView({behavior:"smooth",block:"nearest"}),60)}
 $("agMonths").addEventListener("click",e=>{const b=e.target.closest("button.d");if(b&&!b.disabled)clicar(b.dataset.k)});
 $("agPrev").onclick=()=>{mes=new Date(mes.getFullYear(),mes.getMonth()-1,1);render()};
 $("agNext").onclick=()=>{mes=new Date(mes.getFullYear(),mes.getMonth()+1,1);render()};
-// ----- datas prontas e pacotes: o valor só aparece depois que a pessoa marca os dias -----
+// ----- datas livres da página: o valor quem diz é a Vic -----
 const MESL=["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
 function porExtenso(s){const m=d=>" de "+MESL[d.getMonth()];return s.a.getDate()+(s.a.getMonth()===s.b.getMonth()?"":m(s.a))+" a "+s.b.getDate()+m(s.b)}
-function escolher(a,b){
-  ok=null;pend=null;sel={a,b};mes=new Date(a.getFullYear(),a.getMonth(),1);if(mes>mesMax)mes=new Date(mesMax);
-  modo=ehFds(sel)?"fds":"outra";render();
-  ($(matchMedia("(min-width:901px)").matches?"agenda":"agBox")).scrollIntoView();
-}
 function aberto(p){return p.a>=hoje&&p.a<new Date(mesMax.getFullYear(),mesMax.getMonth()+1,1)}
 function pronta(){return online&&temPrecos}
 function proximas(){
   const el=$("prox");
   if(!pronta()){el.innerHTML='<p class="vazio">Não consegui carregar as datas agora. Chame no WhatsApp que a gente confirma.</p>';return}
   const l=PAC.filter(p=>aberto(p)&&livre(p.a,p.b)).map(p=>({a:p.a,b:p.b,t:"Pacote de "+p.nome,nome:p.nome}));
-  const lim=add(new Date(mesMax.getFullYear(),mesMax.getMonth()+1,1),-3);let n=0;
-  for(let d=add(hoje,(5-hoje.getDay()+7)%7);d<=lim&&n<4;d=add(d,7)){const s={a:d,b:add(d,2)};if(livre(s.a,s.b)&&!choquePacote(s.a,s.b)){l.push({...s,t:"Sexta a domingo"});n++}}
+  const lim=add(new Date(mesMax.getFullYear(),mesMax.getMonth()+1,1),-3);
+  for(let d=add(hoje,(5-hoje.getDay()+7)%7);d<=lim;d=add(d,7)){const s={a:d,b:add(d,2)};if(livre(s.a,s.b)&&!choquePacote(s.a,s.b))l.push({...s,t:"Sexta a domingo"})}
   l.sort((x,y)=>x.a-y.a);
-  el.innerHTML=l.length?"":'<p class="vazio">Sem fim de semana livre por enquanto. Veja os outros dias no calendário.</p>';
-  l.slice(0,4).forEach(s=>{const b=document.createElement("button");b.innerHTML="<span><b>"+porExtenso(s)+"</b><small>"+esc(s.t)+"</small></span><strong>Ver valor</strong>";b.onclick=()=>verValor(s);el.append(b)});
+  el.innerHTML=l.length?"":'<p class="vazio">Sem fim de semana livre por enquanto. Fale com a Vic para ver os outros dias.</p>';
+  l.slice(0,mostrar).forEach(s=>{const b=document.createElement("button");b.innerHTML="<span><b>"+porExtenso(s)+"</b><small>"+esc(s.t)+"</small></span><strong>Ver valor</strong>";b.onclick=()=>verValor(s);el.append(b)});
+  $("maisDatas").hidden=l.length<=mostrar;
 }
-function feriados(){
-  if(!temPrecos)return;
-  const ul=$("pkList");ul.innerHTML="";
-  PAC.filter(aberto).forEach(p=>{
-    const li=document.createElement("li"),n=Math.round((p.b-p.a)/864e5);
-    li.innerHTML="<span><b>"+esc(p.nome)+"</b><small>"+porExtenso(p)+" · <span class=nq>"+n+(n===1?" noite":" noites")+"</span></small></span>";
-    if(online){
-      if(livre(p.a,p.b)){const b=document.createElement("button");b.textContent="Ver valor";b.setAttribute("aria-label","Ver valor do pacote de "+p.nome);b.onclick=()=>verValor({a:p.a,b:p.b,nome:p.nome});li.append(b)}
-      else{const em=document.createElement("em");em.textContent="Reservado";li.append(em)}
-    }
-    ul.append(li);
-  });
-  if(!ul.children.length)ul.innerHTML="<li>Nenhum pacote aberto agora.</li>";
-}
-function setModo(m){modo=m;pend=null;if(m==="fds"&&sel&&!ehFds(sel))sel=null;render()}
-document.querySelectorAll("#agModes button").forEach(b=>b.onclick=()=>setModo(b.dataset.m));
+$("maisDatas").onclick=()=>{const n=mostrar;mostrar+=6;proximas();const b=$("prox").children[n];if(b)b.focus({preventScroll:true})};
 
 // o que a Vic (vic.js) usa da agenda
 const fimAgenda=add(new Date(mesMax.getFullYear(),mesMax.getMonth()+1,1),-1);
@@ -264,8 +213,14 @@ window.AGENDA={hoje,fim:fimAgenda,brl,noPix,sinal,avista,valor,livre,porExtenso,
   pacotes:()=>PAC.filter(aberto).map(p=>({a:p.a,b:p.b,nome:p.nome,v:p.preco,livre:livre(p.a,p.b)})),
   fds(de,ate,n){const l=[],f=ate||add(fimAgenda,-2);for(let d=add(de,(5-de.getDay()+7)%7);d<=f&&d<=add(fimAgenda,-2)&&l.length<n;d=add(d,7)){const s={a:d,b:add(d,2)};if(livre(s.a,s.b)&&!choquePacote(s.a,s.b))l.push(comValor(s))}return l},
   reservar:preReservar,recarregar:()=>carregar(true),
-  feita(o){ok=o;sel=null;pend=null;carregar()}};
+  marcada,feita(){sel=null;pend=null;carregar()},
+  // deixa o calendário pronto: s={a,b} marca os dias, s={a} só a entrada, vazio limpa; m escolhe o mês
+  marcar(s,m){
+    sel=s&&s.b?{a:s.a,b:s.b}:null;pend=s&&!s.b?s.a:null;const d=m||s&&s.a;
+    if(d){mes=new Date(d.getFullYear(),d.getMonth(),1);if(mes>mesMax)mes=new Date(mesMax);if(mes<mesMin)mes=new Date(mesMin)}
+    render();
+  }};
 
 render();carregar(true);
-document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&!ok)carregar()});
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")carregar()});
 })();
