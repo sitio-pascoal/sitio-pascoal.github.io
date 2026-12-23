@@ -21,7 +21,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=Figtree:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="estilo.css?v=9">
+<link rel="stylesheet" href="estilo.css?v=10">
 <link rel="preload" as="image" href="fotos/piscina.jpg">
 </head>
 <body>
@@ -115,12 +115,12 @@
 <dialog class="vic" id="vic" aria-labelledby="vicT">
   <div class="vs">
     <div class="vs-top"><button type="button" id="vicX" aria-label="Voltar para o site">←</button><img src="fotos/vic.jpg" width="44" height="44" alt=""><div><b id="vicT">Vic · Sítio Pascoal</b><span>Assistente virtual</span></div></div>
-    <ol class="vs-passos" id="vPassos" hidden><li>Dias</li><li>Seus dados</li><li>WhatsApp</li></ol>
+    <ol class="vs-passos" id="vPassos" hidden><li>Seus dados</li><li>Dias</li><li>Detalhes</li><li>WhatsApp</li></ol>
     <div class="vs-log" id="vLog" role="log" aria-live="polite" tabindex="0" aria-label="Conversa"></div>
     <div class="vs-q" id="vQ"></div>
     <form class="vs-f" id="vF"><label class="sr" for="vIn">Sua mensagem</label><input id="vIn" autocomplete="off" maxlength="200" enterkeyhint="send"><button aria-label="Enviar">➤</button></form>
   </div>
-  <!-- cartões que a Vic coloca dentro da conversa -->
+  <!-- calendário que a Vic coloca dentro da conversa -->
   <div hidden>
     <div class="vcard" id="vCal">
       <div class="ag-cal">
@@ -140,34 +140,11 @@
       </div>
       <div class="ag-box" id="agBox" aria-live="polite"></div>
     </div>
-    <form class="vcard ficha" id="vFicha" novalidate>
-      <h3>Seus dados</h3>
-      <p class="hint" id="fResumo"></p>
-      <label for="fNome">Seu nome</label>
-      <input id="fNome" autocomplete="name" maxlength="80">
-      <label for="fTel">WhatsApp com DDD</label>
-      <input id="fTel" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="(85) 9 0000-0000">
-      <label for="fMail">E-mail</label>
-      <input id="fMail" type="email" inputmode="email" autocomplete="email" maxlength="100" placeholder="voce@exemplo.com">
-      <div class="par">
-        <div><label for="fPess">Quantas pessoas</label><select id="fPess"><option value="">Escolha</option></select></div>
-        <div><label for="fHora">Hora de pegar a chave</label><input id="fHora" type="time"></div>
-      </div>
-      <p class="hint" id="fDica"></p>
-      <fieldset>
-        <legend>Como você quer pagar no Pix?</legend>
-        <label class="op"><input type="radio" name="fPag" value="sinal" checked><span id="fSinal"></span></label>
-        <label class="op"><input type="radio" name="fPag" value="tudo"><span id="fTudo"></span></label>
-      </fieldset>
-      <p class="ag-err" id="fErr" role="alert" hidden></p>
-      <button class="btn btn-p" id="fBtn">Enviar para o WhatsApp</button>
-      <p class="hint">Sua data fica segura por 24h. Seus dados são usados só para esta reserva.</p>
-    </form>
   </div>
 </dialog>
 
 
-<script src="app.js?v=14"></script>
-<script src="vic.js?v=8"></script>
+<script src="app.js?v=15"></script>
+<script src="vic.js?v=9"></script>
 </body>
 </html>

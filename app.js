@@ -54,6 +54,7 @@ let mes=new Date(hoje.getFullYear(),hoje.getMonth(),1);
 const mesMin=new Date(mes),mesMax=new Date(hoje.getFullYear(),hoje.getMonth()+MESES_MAX-1,1);
 // se não sobra nenhum fim de semana neste mês, já abre no próximo
 if(!(function(){for(let d=new Date(hoje);d.getMonth()===hoje.getMonth();d=add(d,1))if(fs(d))return true;return false})())mes=new Date(hoje.getFullYear(),hoje.getMonth()+1,1);
+const fimAgenda=add(new Date(mesMax.getFullYear(),mesMax.getMonth()+1,1),-1);
 let sel=null,pend=null,ocup=new Map(),online=true,mostrar=8;
 
 const limite=ms=>AbortSignal.timeout?AbortSignal.timeout(ms):undefined;
@@ -133,19 +134,31 @@ function render(){
   const m2=new Date(mes.getFullYear(),mes.getMonth()+1,1);
   $("agMonths").innerHTML=mesHTML(mes,"m1")+mesHTML(m2,"m2");
   $("agPrev").disabled=+mes<=+mesMin;$("agNext").disabled=+mes>=+mesMax;
-  $("agTip").textContent=pend?"Agora toque no dia da saída":sel?"Quer mudar? Toque em outro dia":"Toque no dia da entrada";
+  $("agTip").textContent=pend?"Escolha quantos dias, ou toque na saída":sel?"Quer mudar? Toque em outro dia":"Toque no dia da entrada";
   caixa();
 }
 function txtPeriodo(s){const dias=Math.round((s.b-s.a)/864e5)+1;return dias>1?dias+" dias · "+(dias-1)+(dias===2?" noite":" noites"):"1 dia, sem pernoite"}
+const titulo=a=>'<h3>'+SEML[a.getDay()].replace(/^./,c=>c.toUpperCase())+" "+br(a)+': quantos dias?</h3>';
+// quanto fica para cada quantidade de dias a partir da entrada, até onde a agenda está livre
+function opcoes(a){
+  if(pacoteDe(a))return"";let h="",n=2;
+  for(;n<=7;n++){
+    const b=add(a,n-1);if(b>fimAgenda||!livre(a,b)||choquePacote(a,b))break;
+    h+='<button type="button" data-fim="'+ymd(b)+'" aria-pressed="'+!!(sel&&+sel.b===+b)+'"><b>'+n+' dias</b><span>até '+SEMC[b.getDay()]+" "+br(b)+'</span><strong>'+brl(valor({a,b})).replace(" ","&nbsp;")+"</strong></button>";
+  }
+  return h&&'<div class="ag-op">'+h+'</div><p class="hint">'+(n>7?"Para ficar mais tempo, toque no dia da saída no calendário.":"O dia seguinte já está reservado ou é de pacote de feriado.")+"</p>";
+}
 function caixa(){
   const box=$("agBox");
   if(!sel){
-    box.innerHTML='<p class="hint">'+(pend?"Entrada: <b>"+SEML[pend.getDay()]+" "+br(pend)+"</b>. Para ficar só esse dia, toque nele de novo.":"Pode marcar quantos dias quiser. O valor aparece aqui na hora.")+'</p>';
+    const o=pend?opcoes(pend):"";
+    box.innerHTML=pend?titulo(pend)+(o||'<p class="hint">O dia seguinte não está livre. Para ficar só esse dia, toque nele de novo.</p>'):'<p class="hint">Toque no dia da entrada. O valor de cada quantidade de dias aparece aqui.</p>';
     return;
   }
   const pk=pacoteExato(sel),val=valor(sel);
   const txt=SEML[sel.a.getDay()]+" "+br(sel.a)+" a "+SEML[sel.b.getDay()]+" "+br(sel.b);
-  box.innerHTML='<h3>'+(pk?"Pacote de "+esc(pk.nome):txt.charAt(0).toUpperCase()+txt.slice(1))+'</h3>'+
+  const o=pk?"":opcoes(sel.a);
+  box.innerHTML=(o&&titulo(sel.a)+o)+'<h3'+(o?' class="ag-qt"':'')+'>'+(pk?"Pacote de "+esc(pk.nome):txt.charAt(0).toUpperCase()+txt.slice(1))+'</h3>'+
     '<ul class="ag-sum"><li><span>'+(pk?txt:"Período")+'</span><b>'+txtPeriodo(sel)+'</b></li>'+
     '<li class="tot"><span>Casa inteira</span><b>'+brl(val)+'</b></li><li><span>No Pix, com 5% de desconto</span><b>'+brl(noPix(val))+'</b></li><li><span>Sinal para confirmar (30%)</span><b>'+brl(sinal(val))+'</b></li><li><span>Tudo de uma vez no Pix, com 15% de desconto</span><b>'+brl(avista(val))+'</b></li></ul>'+
     '<button type="button" class="ag-link" id="agLimpa">Limpar escolha</button>';
@@ -164,7 +177,7 @@ function clicar(k){
     if(pk.a<hoje||!livre(pk.a,pk.b))return nao("O pacote de "+pk.nome+" já tem dia reservado.");
     pend=null;sel={a:pk.a,b:pk.b};mudou();$("agTip").textContent=pk.nome+" é alugado só no pacote inteiro.";return irCaixa();
   }
-  if(!pend){pend=d;sel=null;return mudou()}
+  if(!pend){pend=d;sel=null;mudou();return irCaixa()}
   let a=pend,b=d;if(b<a)[a,b]=[b,a];
   if(!livre(a,b))return nao("Tem dia ocupado no meio. Escolha outra saída.",d);
   const cp=choquePacote(a,b);
@@ -174,6 +187,7 @@ function clicar(k){
 }
 function irCaixa(){setTimeout(()=>$("agBox").scrollIntoView({behavior:"smooth",block:"nearest"}),60)}
 $("agMonths").addEventListener("click",e=>{const b=e.target.closest("button.d");if(b&&!b.disabled)clicar(b.dataset.k)});
+$("agBox").addEventListener("click",e=>{const b=e.target.closest("[data-fim]");if(!b)return;const f=parse(b.dataset.fim);sel={a:sel?sel.a:pend,b:f};pend=null;mudou();const n=$("agBox").querySelector('[data-fim="'+b.dataset.fim+'"]');if(n)n.focus({preventScroll:true})});
 $("agPrev").onclick=()=>{mes=new Date(mes.getFullYear(),mes.getMonth()-1,1);render()};
 $("agNext").onclick=()=>{mes=new Date(mes.getFullYear(),mes.getMonth()+1,1);render()};
 // ----- datas livres da página: o valor quem diz é a Vic -----
@@ -201,7 +215,6 @@ function proximas(){
 $("maisDatas").onclick=()=>{const n=mostrar;mostrar+=8;proximas();const b=$("prox").children[n];if(b)b.focus({preventScroll:true})};
 
 // o que a Vic (vic.js) usa da agenda
-const fimAgenda=add(new Date(mesMax.getFullYear(),mesMax.getMonth()+1,1),-1);
 const comValor=s=>({...s,v:valor(s)});
 window.AGENDA={hoje,fim:fimAgenda,brl,noPix,sinal,avista,valor,livre,porExtenso,pronta,mais:add,
   mesNome:d=>MESL[d.getMonth()],umDia:d=>d.getDate()+" de "+MESL[d.getMonth()],
@@ -210,7 +223,7 @@ window.AGENDA={hoje,fim:fimAgenda,brl,noPix,sinal,avista,valor,livre,porExtenso,
   pacotes:()=>PAC.filter(aberto).map(p=>({a:p.a,b:p.b,nome:p.nome,v:p.preco,livre:livre(p.a,p.b)})),
   fds(de,ate,n){const l=[],f=ate||add(fimAgenda,-2);for(let d=add(de,(5-de.getDay()+7)%7);d<=f&&d<=add(fimAgenda,-2)&&l.length<n;d=add(d,7)){const s={a:d,b:add(d,2)};if(livre(s.a,s.b)&&!choquePacote(s.a,s.b))l.push(comValor(s))}return l},
   reservar:preReservar,recarregar:()=>carregar(true),
-  marcada,feita(){sel=null;pend=null;carregar()},
+  marcada,entrada:()=>sel?sel.a:pend,feita(){sel=null;pend=null;carregar()},
   // deixa o calendário pronto: s={a,b} marca os dias, s={a} só a entrada, vazio limpa; m escolhe o mês
   marcar(s,m){
     sel=s&&s.b?{a:s.a,b:s.b}:null;pend=s&&!s.b?s.a:null;const d=m||s&&s.a;
