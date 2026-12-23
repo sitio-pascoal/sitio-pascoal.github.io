@@ -364,7 +364,7 @@ const conserta=(s,lista)=>s.replace(/[a-z]{5,}/g,w=>lista.includes(w)||/^(marca\
 function entende(t,torto){
   const s=limpa(t),f=FERIADO.find(x=>x[0].test(s));
   if(/estaciona|garagem|vagas? .*(carro|veicul)|quant[ao]s (carros?|vagas?|veiculos?)|(cabe|lugar|guardar|deixar|colocar).*\bcarros?\b/.test(s))return carros;
-  if(/sao jose|corpus christi/.test(s))return()=>vic("São José e Corpus Christi não têm pacote: a conta é por dia, como nos outros.");
+  if(/sao jose|corpus christi/.test(s))return()=>vic("São José e Corpus Christi não têm pacote fechado: você escolhe os dias, como nas outras datas.");
   if(f)return()=>pacotes(p=>f[1].test(limpa(p.nome)));
   const d=lerData(t);if(d)return()=>responderData(d);
   if(/\b(esse|este|proximo|nesse|neste)\b.*(fim|final) de semana|(fim|final) de semana que vem/.test(s))return()=>{const a=A.mais(A.hoje,(5-A.hoje.getDay()+7)%7);responderData({a,b:A.mais(a,2)},true)};

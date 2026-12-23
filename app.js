@@ -84,19 +84,20 @@ async function tabela(t){
 async function carregarPrecos(){
   try{
     const [t,p]=await Promise.all([tabela("temporadas"),tabela("pacotes")]);
-    TEMP=t.map(x=>({...x,a:parse(x.inicio),b:parse(x.fim),fds:+x.preco_fds,dia:+x.preco_diaria}));
+    TEMP=t.map(x=>({...x,a:parse(x.inicio),b:parse(x.fim),v:+x.preco_fds}));
     PAC=p.map(x=>({...x,a:parse(x.entrada),b:parse(x.saida),preco:+x.preco})).sort((x,y)=>x.a-y.a);
     temPrecos=true;
   }catch(e){temPrecos=false}
 }
 // mesma regra do servidor: a faixa mais curta que cobre o dia vence
-function temporada(d){let m=null;for(const t of TEMP)if(d>=t.a&&d<=t.b&&(!m||(t.b-t.a)<(m.b-m.a)))m=t;return m||{nome:"Comum",fds:1350,dia:1350}}
+function temporada(d){let m=null;for(const t of TEMP)if(d>=t.a&&d<=t.b&&(!m||(t.b-t.a)<(m.b-m.a)))m=t;return m||{nome:"Comum",v:1350}}
 function pacoteDe(d){return PAC.find(p=>d>=p.a&&d<=p.b)}
 function pacoteExato(s){return s&&PAC.find(p=>+p.a===+s.a&&+p.b===+s.b)}
+// até 3 dias, em qualquer dia da semana, paga o valor da temporada; cada dia a mais custa 1/3 (escolha do dono, 23/12/2026). A mesma conta está no servidor (calcular_valor)
 function valor(s){
   const pk=pacoteExato(s);if(pk)return pk.preco;
-  let t=0;for(let d=new Date(s.a);d<=s.b;d=add(d,1)){const tp=temporada(d);t+=fs(d)?tp.fds/3:tp.dia}
-  return Math.round(t);
+  let t=0,n=0;for(let d=new Date(s.a);d<=s.b;d=add(d,1)){t+=temporada(d).v;n++}
+  return Math.round(t*Math.max(n,3)/(n*3));
 }
 // No Pix: 15% de desconto. Para fechar o contrato, antes de receber a chave, a pessoa paga 30% primeiro (escolha do dono, 23/12/2026). O painel (admin.html) faz a mesma conta.
 function avista(v){return Math.round(v*.85)}
