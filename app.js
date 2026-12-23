@@ -278,6 +278,18 @@ function tabelas(){
 function setModo(m){modo=m;pend=null;if(m==="fds"&&sel&&!ehFds(sel))sel=null;render()}
 document.querySelectorAll("#agModes button").forEach(b=>b.onclick=()=>setModo(b.dataset.m));
 
+// o que a Vic (vic.js) usa da agenda
+const fimAgenda=add(new Date(mesMax.getFullYear(),mesMax.getMonth()+1,1),-1);
+const comValor=s=>({...s,v:valor(s)});
+window.AGENDA={hoje,fim:fimAgenda,brl,avista,valor,livre,porExtenso,pronta,mais:add,
+  mesNome:d=>MESL[d.getMonth()],umDia:d=>d.getDate()+" de "+MESL[d.getMonth()],
+  ver:(a,b)=>a>=hoje&&b<=fimAgenda&&livre(a,b)&&!choquePacote(a,b)?comValor({a,b}):null,
+  semana:d=>fs(d)?fimDeSemana(d):null,
+  pacotes:()=>PAC.filter(aberto).map(p=>({a:p.a,b:p.b,nome:p.nome,v:p.preco,livre:livre(p.a,p.b)})),
+  fds(de,ate,n){const l=[],f=ate||add(fimAgenda,-2);for(let d=add(de,(5-de.getDay()+7)%7);d<=f&&d<=add(fimAgenda,-2)&&l.length<n;d=add(d,7)){const s={a:d,b:add(d,2)};if(livre(s.a,s.b)&&!choquePacote(s.a,s.b))l.push(comValor(s))}return l},
+  escolher(a,b,nome){if(nome&&!rasc.nome)rasc.nome=nome;escolher(a,b)},
+  abrir(d,entrada){ok=null;sel=null;pend=entrada?d:null;modo="outra";if(d)mes=new Date(d.getFullYear(),d.getMonth(),1);if(mes>mesMax)mes=new Date(mesMax);render();$("agenda").scrollIntoView()}};
+
 render();carregar(true);
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&!ok)carregar()});
 })();

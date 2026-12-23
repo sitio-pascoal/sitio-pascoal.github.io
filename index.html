@@ -21,7 +21,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=Figtree:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="estilo.css?v=3">
+<link rel="stylesheet" href="estilo.css?v=4">
 <link rel="preload" as="image" href="fotos/piscina.jpg">
 </head>
 <body>
@@ -209,6 +209,17 @@
   <button class="seta r" id="lbN" aria-label="Próxima foto">›</button>
 </dialog>
 
-<script src="app.js?v=5"></script>
+<button class="vicbtn" id="vicOpen" type="button" aria-label="Falar com a Vic, assistente virtual"><span class="tip" aria-hidden="true">Posso ajudar? 😊</span><img src="fotos/vic.jpg" width="58" height="58" alt=""></button>
+<dialog class="vic" id="vic" aria-labelledby="vicT">
+  <div class="vs">
+    <div class="vs-top"><img src="fotos/vic.jpg" width="44" height="44" alt=""><div><b id="vicT">Vic · Sítio Pascoal</b><span>Assistente virtual</span></div><button type="button" id="vicX" aria-label="Fechar">✕</button></div>
+    <div class="vs-log" id="vLog" role="log" aria-live="polite" tabindex="0" aria-label="Conversa"></div>
+    <div class="vs-q" id="vQ"></div>
+    <form class="vs-f" id="vF"><label class="sr" for="vIn">Sua mensagem</label><input id="vIn" autocomplete="off" maxlength="200" enterkeyhint="send"><button aria-label="Enviar">➤</button></form>
+  </div>
+</dialog>
+
+<script src="app.js?v=6"></script>
+<script src="vic.js?v=1"></script>
 </body>
 </html>
