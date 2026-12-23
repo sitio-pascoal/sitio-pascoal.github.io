@@ -25,12 +25,18 @@ const FOTOS=[
   let tx=null;lb.addEventListener("touchstart",e=>{tx=e.touches.length===1?e.touches[0].clientX:null},{passive:true});
   lb.addEventListener("touchend",e=>{if(tx===null)return;const d=e.changedTouches[0].clientX-tx;if(Math.abs(d)>50)foto(cur+(d<0?1:-1));tx=null});
   document.querySelectorAll("[data-i]").forEach(b=>b.onclick=()=>abrir(+b.dataset.i));
+  window.verFotos=abrir;
+  if(!$("openAll"))return; // daqui para baixo, só a página inicial
   $("openAll").onclick=()=>abrir(0);
   // menu acompanha a rolagem
   const links=[...document.querySelectorAll("#nav a")],secs=links.map(a=>document.querySelector(a.getAttribute("href")));
   const marcar=()=>{let at=null;secs.forEach(s=>{if(s.getBoundingClientRect().top<=innerHeight*.35)at=s});if(innerHeight+scrollY>=document.body.scrollHeight-4)at=secs[secs.length-1];
     links.forEach((a,i)=>a.classList.toggle("on",secs[i]===at))};
   addEventListener("scroll",marcar,{passive:true});marcar();
+  // botão redondo da Vic: some onde já existe outro botão para falar com ela
+  const btn=$("vicOpen"),vis=new Set(),io=new IntersectionObserver(es=>{es.forEach(e=>e.isIntersecting?vis.add(e.target):vis.delete(e.target));btn.classList.toggle("longe",vis.size>0)},{rootMargin:"-120px 0px -120px 0px"});
+  document.querySelectorAll(".hero,footer").forEach(e=>io.observe(e));
+  setTimeout(()=>btn.classList.add("notip"),9000);
 })();
 
 // ===== agenda online (Supabase): datas livres de verdade =====
@@ -41,6 +47,8 @@ const MESES_MAX=12;
 let TEMP=[],PAC=[],temPrecos=false;
 const SEMC=["dom","seg","ter","qua","qui","sex","sáb"],SEML=["domingo","segunda","terça","quarta","quinta","sexta","sábado"];
 const $=id=>document.getElementById(id);
+// a página inicial tem a lista de datas; a da Vic tem o calendário
+const temCal=!!$("agMonths"),temLista=!!$("prox");
 const pad=n=>String(n).padStart(2,"0");
 const ymd=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
 const parse=s=>{const[a,b,c]=s.split("-").map(Number);return new Date(a,b-1,c)};
@@ -96,7 +104,7 @@ function sinal(v){return Math.round(noPix(v)*.3)}
 function avista(v){return Math.round(v*.85)}
 function choquePacote(a,b){return PAC.find(p=>p.a<=b&&p.b>=a&&!(+p.a===+a&&+p.b===+b))}
 async function carregar(precos){
-  $("agLoad").hidden=false;
+  if(temCal)$("agLoad").hidden=false;
   try{
     const de=ymd(hoje),ate=ymd(add(new Date(mesMax.getFullYear(),mesMax.getMonth()+1,1),-1));
     const pp=precos||!temPrecos?carregarPrecos():null;const rows=await rpc("datas_ocupadas",{p_de:de,p_ate:ate});await pp;
@@ -104,7 +112,7 @@ async function carregar(precos){
     (rows||[]).forEach(r=>{for(let d=parse(r.entrada);d<=parse(r.saida);d=add(d,1)){const k=ymd(d);if(ocup.get(k)!=="ocupado")ocup.set(k,r.status)}});
     online=true;
   }catch(e){online=false}
-  $("agLoad").hidden=true;
+  if(temCal)$("agLoad").hidden=true;
   if(sel&&!livre(sel.a,sel.b)){sel=null}
   render();proximas();
 }
@@ -131,6 +139,7 @@ function mesHTML(m,cls){
   return h+"</div></div>";
 }
 function render(){
+  if(!temCal)return;
   const m2=new Date(mes.getFullYear(),mes.getMonth()+1,1);
   $("agMonths").innerHTML=mesHTML(mes,"m1")+mesHTML(m2,"m2");
   $("agPrev").disabled=+mes<=+mesMin;$("agNext").disabled=+mes>=+mesMax;
@@ -167,7 +176,8 @@ function caixa(){
 // a escolha mudou no calendário: a Vic troca os botões de baixo
 function mudou(){render();if(window.VIC)VIC.marcou(marcada())}
 function marcada(){if(!sel)return null;const pk=pacoteExato(sel);return{...sel,nome:pk&&pk.nome,v:valor(sel)}}
-function verValor(s){if(window.VIC)VIC.agendar({...s,v:valor(s)});else location.href=FONE_WA+"?text="+encodeURIComponent("Olá! Vi o site do Sítio Pascoal e quero saber o valor de "+porExtenso(s)+".")}
+// a data tocada vai junto no endereço da página da Vic
+function verValor(s){location.href="vic.html?entrada="+ymd(s.a)+"&saida="+ymd(s.b)}
 function clicar(k){
   const d=parse(k);if(estado(d)!=="livre")return;
   const nao=(t,p)=>{pend=p||null;sel=null;mudou();$("agTip").textContent=t};
@@ -186,16 +196,19 @@ function clicar(k){
   sel={a,b};pend=null;mudou();irCaixa();
 }
 function irCaixa(){setTimeout(()=>$("agBox").scrollIntoView({behavior:"smooth",block:"nearest"}),60)}
+if(temCal){
 $("agMonths").addEventListener("click",e=>{const b=e.target.closest("button.d");if(b&&!b.disabled)clicar(b.dataset.k)});
 $("agBox").addEventListener("click",e=>{const b=e.target.closest("[data-fim]");if(!b)return;const f=parse(b.dataset.fim);sel={a:sel?sel.a:pend,b:f};pend=null;mudou();const n=$("agBox").querySelector('[data-fim="'+b.dataset.fim+'"]');if(n)n.focus({preventScroll:true})});
 $("agPrev").onclick=()=>{mes=new Date(mes.getFullYear(),mes.getMonth()-1,1);render()};
 $("agNext").onclick=()=>{mes=new Date(mes.getFullYear(),mes.getMonth()+1,1);render()};
+}
 // ----- datas livres da página: o valor quem diz é a Vic -----
 const MESL=["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
 function porExtenso(s){const m=d=>" de "+MESL[d.getMonth()];return s.a.getDate()+(s.a.getMonth()===s.b.getMonth()?"":m(s.a))+" a "+s.b.getDate()+m(s.b)}
 function aberto(p){return p.a>=hoje&&p.a<new Date(mesMax.getFullYear(),mesMax.getMonth()+1,1)}
 function pronta(){return online&&temPrecos}
 function proximas(){
+  if(!temLista)return;
   const el=$("prox");
   if(!pronta()){el.innerHTML='<p class="vazio">Não consegui carregar as datas agora. Chame no WhatsApp que a gente confirma.</p>';return}
   const l=PAC.filter(p=>aberto(p)&&livre(p.a,p.b)).map(p=>({a:p.a,b:p.b,t:"Pacote de "+p.nome,nome:p.nome}));
@@ -212,7 +225,7 @@ function proximas(){
   });
   $("maisDatas").hidden=l.length<=mostrar;
 }
-$("maisDatas").onclick=()=>{const n=mostrar;mostrar+=8;proximas();const b=$("prox").children[n];if(b)b.focus({preventScroll:true})};
+if(temLista)$("maisDatas").onclick=()=>{const n=mostrar;mostrar+=8;proximas();const b=$("prox").children[n];if(b)b.focus({preventScroll:true})};
 
 // o que a Vic (vic.js) usa da agenda
 const comValor=s=>({...s,v:valor(s)});
@@ -231,6 +244,6 @@ window.AGENDA={hoje,fim:fimAgenda,brl,noPix,sinal,avista,valor,livre,porExtenso,
     render();
   }};
 
-render();carregar(true);
+render();AGENDA.quando=carregar(true);
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")carregar()});
 })();

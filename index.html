@@ -21,8 +21,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=Figtree:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="estilo.css?v=10">
+<link rel="stylesheet" href="estilo.css?v=11">
 <link rel="preload" as="image" href="fotos/piscina.jpg">
+<link rel="prefetch" href="vic.js?v=10">
+<script>if(location.hash==="#vic")location.replace("vic.html")</script>
 </head>
 <body>
 <a class="pular" href="#datas">Ir para as datas</a>
@@ -37,7 +39,7 @@
       <a href="#datas">Datas livres</a>
       <a href="#fotos">Fotos</a>
     </nav>
-    <a class="btn btn-p btn-s" href="#vic" data-vic>Reservar</a>
+    <a class="btn btn-p btn-s" href="vic.html?reservar">Reservar</a>
   </div>
 </header>
 
@@ -46,7 +48,7 @@
     <div class="h-txt">
       <h1>Casa de praia na&nbsp;Caponga</h1>
       <p>Piscina com toboágua, deck com churrasqueira e espaço para 7 a 10 pessoas.</p>
-      <div class="h-btn"><a class="btn btn-p" href="#datas">Ver datas livres</a><a class="btn btn-o" href="#vic" data-fala>Falar com a Vic</a></div>
+      <div class="h-btn"><a class="btn btn-p" href="#datas">Ver datas livres</a><a class="btn btn-o" href="vic.html">Falar com a Vic</a></div>
     </div>
     <div class="h-fotos">
       <button class="f1" data-i="0"><img src="fotos/piscina.jpg" width="681" height="1144" alt="Piscina com toboágua vista do deck"></button>
@@ -61,7 +63,7 @@
       <p class="intro">Toque em uma data e a Vic, nossa assistente, diz o valor na hora.</p>
       <div class="prox" id="prox"><p class="vazio">Carregando as datas…</p></div>
       <div class="acoes">
-        <a class="btn btn-p" href="#vic" data-vic>Escolher outros dias</a>
+        <a class="btn btn-p" href="vic.html?reservar">Escolher outros dias</a>
         <button class="btn btn-o" id="maisDatas" type="button" hidden>Ver mais datas</button>
       </div>
     </div>
@@ -94,7 +96,7 @@
   <div class="wrap">
     <div class="pe-vic">
       <img src="fotos/vic.jpg" width="88" height="88" loading="lazy" alt="">
-      <div><h2>Ficou com alguma dúvida?</h2><a class="btn btn-p" href="#vic" data-fala>Perguntar para a Vic</a></div>
+      <div><h2>Ficou com alguma dúvida?</h2><a class="btn btn-p" href="vic.html">Perguntar para a Vic</a></div>
     </div>
     <div class="pe-info">
       <b>Sítio Pascoal</b>
@@ -111,40 +113,7 @@
   <button class="seta r" id="lbN" aria-label="Próxima foto">›</button>
 </dialog>
 
-<button class="vicbtn" id="vicOpen" type="button" aria-label="Falar com a Vic, assistente virtual"><span class="tip" aria-hidden="true">Posso ajudar? 😊</span><img src="fotos/vic.jpg" width="58" height="58" alt=""></button>
-<dialog class="vic" id="vic" aria-labelledby="vicT">
-  <div class="vs">
-    <div class="vs-top"><button type="button" id="vicX" aria-label="Voltar para o site">←</button><img src="fotos/vic.jpg" width="44" height="44" alt=""><div><b id="vicT">Vic · Sítio Pascoal</b><span>Assistente virtual</span></div></div>
-    <ol class="vs-passos" id="vPassos" hidden><li>Seus dados</li><li>Dias</li><li>Detalhes</li><li>WhatsApp</li></ol>
-    <div class="vs-log" id="vLog" role="log" aria-live="polite" tabindex="0" aria-label="Conversa"></div>
-    <div class="vs-q" id="vQ"></div>
-    <form class="vs-f" id="vF"><label class="sr" for="vIn">Sua mensagem</label><input id="vIn" autocomplete="off" maxlength="200" enterkeyhint="send"><button aria-label="Enviar">➤</button></form>
-  </div>
-  <!-- calendário que a Vic coloca dentro da conversa -->
-  <div hidden>
-    <div class="vcard" id="vCal">
-      <div class="ag-cal">
-        <div class="ag-nav">
-          <button type="button" id="agPrev" aria-label="Mês anterior">‹</button>
-          <span id="agTip" aria-live="polite"></span>
-          <button type="button" id="agNext" aria-label="Próximo mês">›</button>
-        </div>
-        <div class="ag-months" id="agMonths"></div>
-        <div class="ag-load" id="agLoad">Carregando as datas…</div>
-        <div class="ag-leg">
-          <span><i class="l-livre"></i>Livre</span>
-          <span><i class="l-sel"></i>Sua escolha</span>
-          <span><i class="l-pk"></i>Pacote de feriado</span>
-          <span><i class="l-ocup"></i>Ocupado</span>
-        </div>
-      </div>
-      <div class="ag-box" id="agBox" aria-live="polite"></div>
-    </div>
-  </div>
-</dialog>
-
-
-<script src="app.js?v=15"></script>
-<script src="vic.js?v=9"></script>
+<a class="vicbtn" id="vicOpen" href="vic.html" aria-label="Falar com a Vic, assistente virtual"><span class="tip" aria-hidden="true">Posso ajudar? 😊</span><img src="fotos/vic.jpg" width="58" height="58" alt=""></a>
+<script src="app.js?v=16"></script>
 </body>
 </html>

@@ -1,9 +1,9 @@
-// Vic, assistente do Sítio Pascoal: conversa em tela própria, tira dúvidas, mostra o calendário, diz os valores e manda o pedido pronto para o WhatsApp.
+// Vic, assistente do Sítio Pascoal: conversa numa página só dela, tira dúvidas, mostra o calendário, diz os valores e manda o pedido pronto para o WhatsApp.
 // As respostas são prontas. O que ela não sabe vira uma pergunta anotada, que segue junto com o pedido, sem inventar nada sobre a casa.
 (function(){
 const A=window.AGENDA,$=id=>document.getElementById(id);
-const dlg=$("vic"),log=$("vLog"),q=$("vQ"),inp=$("vIn"),btn=$("vicOpen"),cal=$("vCal"),guarda=cal&&cal.parentNode;
-if(!A||!dlg||!dlg.showModal){if(btn)btn.hidden=true;return}
+const tela=$("vic"),log=$("vLog"),q=$("vQ"),inp=$("vIn"),cal=$("vCal"),guarda=cal&&cal.parentNode;
+if(!A||!tela)return;
 const calmo=matchMedia("(prefers-reduced-motion:reduce)").matches;
 const brl=A.brl,WA="https://wa.me/5585986812394?text=";
 const wa=t=>WA+encodeURIComponent("Olá! Falei com a Vic no site do Sítio Pascoal"+(nome?". Meu nome é "+nome:"")+". "+t);
@@ -234,7 +234,7 @@ function precos(){
   pedeData("O valor é da casa inteira, e não por pessoa. Ele depende dos dias e da época do ano. No Pix tem 5% de desconto, e pagando tudo de uma vez, 15%.\n\n");
 }
 const curta=(t,...b)=>()=>vic(t,[...(b.length?b:[DATAS]),VOLTA]);
-const fotos={t:"Ver as fotos",mudo:true,f:()=>ir("fotos")};
+const fotos={t:"Ver as fotos",mudo:true,f:()=>verFotos(0)};
 const desconto=curta("Tem sim! 😊\n• Pagando no Pix: 5% de desconto.\n• Pagando tudo de uma vez no Pix: 15% de desconto.\n\nMe diz os dias que eu já mostro quanto fica.",RESERVAR,DATAS);
 const pagar=curta("O pagamento é no Pix, e tem duas formas:\n\n• Só o sinal: você paga 30% agora para confirmar e o restante antes da entrada. O total sai com 5% de desconto.\n• Tudo de uma vez: 15% de desconto.\n\nPara reservar:\n1. Marca os dias no calendário e vê o valor de cada quantidade.\n2. Responde umas perguntas rápidas, uma de cada vez.\n3. Eu seguro a data por 24h e deixo a mensagem pronta no WhatsApp.\n4. Você envia, recebe a chave Pix e paga. Pronto, está confirmado!",RESERVAR);
 const chave=curta("Durante a reserva eu te pergunto a hora que você quer pegar a chave do sítio, no dia da entrada. Esse horário vai junto com o seu pedido, e a gente confirma no WhatsApp.\n\nO horário da saída também é combinado por lá. 🔑",RESERVAR,DATAS);
@@ -418,51 +418,35 @@ $("vF").addEventListener("submit",e=>{
 });
 const SEMNOME={t:"Prefiro não dizer",c:"back",mudo:true,f:()=>{pulou=true;seguir("Sem problema! ")}};
 
-// ----- a tela da Vic: tem endereço próprio (#vic), e o voltar do celular fecha -----
+// ----- a página da Vic (vic.html): ?reservar começa a reserva; ?entrada=2027-01-08&saida=2027-01-10 já traz a data tocada no site -----
 const OI="Oi! Que bom ter você aqui. 😊 Eu sou a Vic, assistente virtual do Sítio Pascoal. ";
-const naVic=()=>!!(history.state&&history.state.vic);
-// o voltar do navegador demora um pouco: enquanto ele não chega, abrir de novo não pode se confundir com ele
-let voltando=false;
-function mostra(){
-  if(!naVic()&&!voltando)history.pushState({vic:1},"","#vic");
-  if(!dlg.open)dlg.showModal();document.documentElement.classList.add("vic-on");btn.classList.add("hide","notip");
-  if(matchMedia("(hover:hover)").matches)inp.focus();else $("vicX").focus();
-}
 function pedeNome(pre){espera("nome","Seu nome ou sua dúvida");if(quer||pendente)etapa(0);vic(pre+"Como posso te chamar?",[SEMNOME])}
-function abre(){
-  mostra();
-  if(log.children.length)return;
-  pedeNome(OI);
+// quem volta ao site e entra de novo não precisa repetir os dados; some quando a aba é fechada
+addEventListener("pagehide",()=>{try{sessionStorage.setItem("vic",JSON.stringify({nome,mail,tel,feita}))}catch(e){}});
+$("vicX").addEventListener("click",e=>{if(document.referrer.startsWith(location.origin+"/")&&history.length>1){e.preventDefault();history.back()}});
+// com o teclado aberto, a conversa encolhe em vez de sumir para cima
+if(window.visualViewport){
+  const cabe=()=>{const v=visualViewport;if(v.scale>1.01)return;tela.style.height=innerHeight-v.height>80?v.height+"px":"";scrollTo(0,0);desce()};
+  visualViewport.addEventListener("resize",cabe);
 }
-// os botões de reservar da página: s é a data que a pessoa tocou
-function agendar(s){
-  const nova=!log.children.length;mostra();
-  if(enviando)return;
-  pausa=false;quer=true;
-  if(!s)return nova?pedeNome(OI+"Eu faço a sua reserva por aqui, passo a passo.\n\n"):ativa&&datasR?ficha(datasR):modo==="nome"?pedeNome(""):seguir();
-  if(!nova)eu("Quanto fica "+(s.nome?"o pacote de "+s.nome+", ":"")+"de "+dt(s)+"?");
-  pendente=s;
-  if(ativa)return proposta(s);
-  if(!nova&&(nome||modo!=="nome"))return seguir();
-  pedeNome((nova?OI:"")+"Já te mostro o valor "+(s.nome?"do pacote de "+s.nome:"de "+dt(s))+". Antes, três perguntas rápidas.\n\n");
+async function comeca(){
+  let g={};try{g=JSON.parse(sessionStorage.getItem("vic"))||{}}catch(e){}
+  nome=g.nome||"";mail=g.mail||"";tel=g.tel||"";feita=g.feita||null;
+  const p=new URLSearchParams(location.search),e=p.get("entrada"),f=p.get("saida"),oi=nome?"Oi de novo, "+primeiro()+"! 😊 ":OI;
+  if(matchMedia("(hover:hover)").matches)inp.focus();
+  quer=p.has("reservar")||!!e;
+  if(!quer)return nome?menu(oi+"Como posso ajudar? Toca numa opção ou escreve a sua dúvida."):pedeNome(OI);
+  let aviso="";
+  if(e||nome){
+    // precisa da agenda para saber o valor; enquanto ela carrega, mostra que está digitando
+    const d=document.createElement("div");d.className="vm b typing";d.textContent="•••";log.append(d);enviando=true;
+    await A.quando;enviando=false;d.remove();
+    const dia=t=>/^\d{4}-\d\d-\d\d$/.test(t||"")?new Date(+t.slice(0,4),+t.slice(5,7)-1,+t.slice(8)):null,a=dia(e),b=dia(f);
+    if(a&&b&&A.pronta()){pendente=A.pacotes().find(x=>x.livre&&+x.a===+a&&+x.b===+b)||(b>=a&&nDias({a,b})<=31?A.ver(a,b):null);if(!pendente)aviso="Essa data não está mais livre, mas eu te mostro outras.\n\n"}
+  }
+  if(nome)return seguir(oi+aviso);
+  pedeNome(oi+(pendente?"Já te mostro o valor "+(pendente.nome?"do pacote de "+pendente.nome:"de "+dt(pendente))+". Antes, três perguntas rápidas.\n\n":aviso||"Eu faço a sua reserva por aqui, passo a passo.\n\n"));
 }
-function fecha(){dlg.close()}
-// só rola depois que o voltar chegou, senão o navegador devolve a página para onde estava
-let destino="";
-function rola(){const id=destino;destino="";if(id)setTimeout(()=>document.getElementById(id).scrollIntoView(),60)}
-function ir(id){destino=id;fecha();if(!naVic()&&!voltando)rola()}
-dlg.addEventListener("close",()=>{document.documentElement.classList.remove("vic-on");btn.classList.remove("hide");if(naVic()&&!voltando){voltando=true;history.back()}});
-addEventListener("popstate",()=>{
-  if(voltando){voltando=false;if(dlg.open&&!naVic())history.pushState({vic:1},"","#vic");else rola();return}
-  if(naVic()){if(!dlg.open)abre()}else if(dlg.open)dlg.close()});
-$("vicX").onclick=fecha;btn.onclick=abre;
-document.querySelectorAll("[data-fala]").forEach(b=>b.addEventListener("click",e=>{e.preventDefault();abre()}));
-document.querySelectorAll("[data-vic]").forEach(b=>b.addEventListener("click",e=>{e.preventDefault();agendar()}));
-setTimeout(()=>btn.classList.add("notip"),9000);
-// na abertura e no rodapé já existe um botão para falar com ela
-{const vis=new Set(),io=new IntersectionObserver(es=>{es.forEach(e=>e.isIntersecting?vis.add(e.target):vis.delete(e.target));btn.classList.toggle("longe",vis.size>0)},{rootMargin:"-120px 0px -120px 0px"});document.querySelectorAll(".hero,footer").forEach(e=>io.observe(e))}
-
-window.VIC={agendar,marcou,entende,lerData,lerFone};
-// link direto para a conversa: sitio-pascoal.github.io/#vic
-if(location.hash==="#vic"){if(!naVic())history.replaceState(null,"",location.pathname+location.search);abre()}
+window.VIC={marcou,entende,lerData,lerFone};
+comeca();
 })();

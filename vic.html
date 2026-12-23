@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<title>Vic · Reservas do Sítio Pascoal</title>
+<meta name="description" content="Converse com a Vic, assistente do Sítio Pascoal: tire dúvidas, escolha os dias, veja o valor e reserve a casa de praia na Caponga.">
+<link rel="canonical" href="https://sitio-pascoal.github.io/vic.html">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme:light)">
+<meta name="theme-color" content="#10201f" media="(prefers-color-scheme:dark)">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:url" content="https://sitio-pascoal.github.io/vic.html">
+<meta property="og:title" content="Fale com a Vic · Sítio Pascoal">
+<meta property="og:description" content="Tire dúvidas, escolha os dias, veja o valor e reserve em uma conversa.">
+<meta property="og:image" content="https://sitio-pascoal.github.io/fotos/previa.jpg">
+<meta property="og:image:width" content="681">
+<meta property="og:image:height" content="420">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23b8480d'/%3E%3Cpath d='M7 16 16 8l9 8M10 14.5v10h12v-10' fill='none' stroke='white' stroke-width='2.4' stroke-linejoin='round' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=Figtree:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="estilo.css?v=11">
+</head>
+<body class="so-vic">
+<main class="vic" id="vic">
+  <div class="vs">
+    <div class="vs-top"><a href="./" id="vicX" aria-label="Voltar para o site">←</a><img src="fotos/vic.jpg" width="44" height="44" alt=""><div><h1>Vic · Sítio Pascoal</h1><span>Assistente virtual</span></div></div>
+    <ol class="vs-passos" id="vPassos" hidden><li>Seus dados</li><li>Dias</li><li>Detalhes</li><li>WhatsApp</li></ol>
+    <div class="vs-log" id="vLog" role="log" aria-live="polite" tabindex="0" aria-label="Conversa"></div>
+    <div class="vs-q" id="vQ"></div>
+    <form class="vs-f" id="vF"><label class="sr" for="vIn">Sua mensagem</label><input id="vIn" autocomplete="off" maxlength="200" enterkeyhint="send"><button aria-label="Enviar">➤</button></form>
+  </div>
+  <!-- calendário que a Vic coloca dentro da conversa -->
+  <div hidden>
+    <div class="vcard" id="vCal">
+      <div class="ag-cal">
+        <div class="ag-nav">
+          <button type="button" id="agPrev" aria-label="Mês anterior">‹</button>
+          <span id="agTip" aria-live="polite"></span>
+          <button type="button" id="agNext" aria-label="Próximo mês">›</button>
+        </div>
+        <div class="ag-months" id="agMonths"></div>
+        <div class="ag-load" id="agLoad">Carregando as datas…</div>
+        <div class="ag-leg">
+          <span><i class="l-livre"></i>Livre</span>
+          <span><i class="l-sel"></i>Sua escolha</span>
+          <span><i class="l-pk"></i>Pacote de feriado</span>
+          <span><i class="l-ocup"></i>Ocupado</span>
+        </div>
+      </div>
+      <div class="ag-box" id="agBox" aria-live="polite"></div>
+    </div>
+  </div>
+</main>
+
+<dialog class="lb" id="lb" aria-label="Foto em tela cheia">
+  <button class="x" id="lbX" aria-label="Fechar">✕</button>
+  <button class="seta l" id="lbP" aria-label="Foto anterior">‹</button>
+  <figure><img id="lbImg" alt=""><figcaption id="lbCap"></figcaption></figure>
+  <button class="seta r" id="lbN" aria-label="Próxima foto">›</button>
+</dialog>
+
+<script src="app.js?v=16"></script>
+<script src="vic.js?v=10"></script>
+</body>
+</html>
