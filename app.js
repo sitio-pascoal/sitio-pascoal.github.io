@@ -70,7 +70,7 @@ let mes=new Date(hoje.getFullYear(),hoje.getMonth(),1);
 const mesMin=new Date(mes),mesMax=new Date(hoje.getFullYear(),hoje.getMonth()+MESES_MAX-1,1);
 // se não sobra nenhum fim de semana neste mês, já abre no próximo
 if(!(function(){for(let d=new Date(hoje);d.getMonth()===hoje.getMonth();d=add(d,1))if(fs(d))return true;return false})())mes=new Date(hoje.getFullYear(),hoje.getMonth()+1,1);
-let rasc={nome:"",tel:""};let modo="fds",sel=null,pend=null,ocup=new Map(),online=true,ok=null;
+let modo="fds",sel=null,pend=null,ocup=new Map(),online=true,ok=null;
 
 const limite=ms=>AbortSignal.timeout?AbortSignal.timeout(ms):undefined;
 async function rpc(fn,body){
@@ -79,7 +79,7 @@ async function rpc(fn,body){
   if(!r.ok){const e=new Error((j&&j.message)||"Erro");e.negocio=j&&j.code==="P0001";throw e}
   return j;
 }
-// faz a pré-reserva; usada pelo formulário e pela Vic
+// faz a pré-reserva; quem chama é a Vic
 async function preReservar(s,nome,tel,obs){
   const r=await rpc("pre_reservar",{p_entrada:ymd(s.a),p_saida:ymd(s.b),p_nome:nome,p_telefone:tel,p_obs:obs}),x=r&&r[0];
   return{codigo:x.codigo,valor:x.valor!=null?+x.valor:null,ate:new Date(x.expira_em).toLocaleString("pt-BR",{timeZone:"America/Fortaleza",weekday:"long",day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})};
@@ -176,35 +176,15 @@ function caixa(){
   box.innerHTML='<span class="eyebrow">Sua reserva</span><h3>'+txt.charAt(0).toUpperCase()+txt.slice(1)+'</h3>'+
     '<ul class="ag-sum"><li><span>Período</span><b>'+txtPeriodo(sel)+'</b></li>'+
     (val?'<li class="tot"><span>'+esc(tipo)+'</span><b>'+brl(val)+'</b></li><li><span>No Pix, com 5% de desconto</span><b>'+brl(noPix(val))+'</b></li><li><span>Sinal para confirmar (30%)</span><b>'+brl(sinal(val))+'</b></li><li><span>Tudo de uma vez no Pix, com 15% de desconto</span><b>'+brl(avista(val))+'</b></li><li><span>Dividindo por 10 pessoas</span><b>'+brl(Math.ceil(val/10))+' cada</b></li>':'<li><span>Valor</span><b>combinado no WhatsApp</b></li>')+'</ul>'+
-    '<form id="agForm" novalidate><label for="agNome">Seu nome</label><input id="agNome" autocomplete="name" maxlength="80" required>'+
-    '<label for="agTel">WhatsApp com DDD</label><input id="agTel" type="tel" inputmode="tel" autocomplete="tel" placeholder="(85) 9 0000-0000" maxlength="20" required>'+
-    '<p class="ag-err" id="agErr" hidden></p>'+
-    '<button class="btn btn-p" id="agBtn">'+(online?"Pré-reservar estas datas":"Enviar pedido no WhatsApp")+'</button></form>'+
+    (vicPode()?'<button class="btn btn-p" id="agVic">Reservar com a Vic</button><p class="hint">Ela faz a sua pré-reserva em poucas perguntas.</p>':
+      '<a class="btn btn-p" id="agVic" target="_blank" rel="noopener" href="'+FONE_WA+"?text="+encodeURIComponent("Olá! Vim pelo site do Sítio Pascoal e quero reservar.\n• Datas: "+txt+" ("+txtPeriodo(sel)+")"+(val?"\n• Valor: "+brl(val):"")+"\n\nEssas datas estão livres?")+'">Pedir no WhatsApp</a>')+
     '<button class="ag-link" id="agLimpa">Limpar escolha</button>';
-  $("agNome").value=rasc.nome;$("agTel").value=rasc.tel;$("agNome").oninput=e=>{rasc.nome=e.target.value};
   $("agLimpa").onclick=()=>{sel=null;pend=null;render()};
-  $("agTel").oninput=e=>{let v=e.target.value.replace(/\D/g,"").slice(0,11);e.target.value=v.length>6?"("+v.slice(0,2)+") "+v.slice(2,v.length-4)+"-"+v.slice(-4):v.length>2?"("+v.slice(0,2)+") "+v.slice(2):v;rasc.tel=e.target.value};
-  $("agForm").onsubmit=async e=>{
-    e.preventDefault();
-    const nome=$("agNome").value.trim(),tel=$("agTel").value.replace(/\D/g,""),err=$("agErr");err.hidden=true;
-    if(nome.length<2){err.textContent="Escreve seu nome, por favor.";err.hidden=false;$("agNome").focus();return}
-    if(tel.length<10){err.textContent="Coloca o WhatsApp com DDD.";err.hidden=false;$("agTel").focus();return}
-    const linhaValor=v=>v?"\n• "+tipo+": "+brl(v)+"\n• No Pix, com 5% de desconto: "+brl(noPix(v))+" (sinal de "+brl(sinal(v))+")\n• Tudo de uma vez no Pix, com 15% de desconto: "+brl(avista(v)):"";
-    const base=v=>"Olá! Vim pelo site do Sítio Pascoal.\n• Datas: "+txt+" ("+txtPeriodo(sel)+")"+linhaValor(v)+"\n• Nome: "+nome+"\n• WhatsApp: "+$("agTel").value;
-    if(!online){window.open(FONE_WA+"?text="+encodeURIComponent(base(val)+"\n\nEssas datas estão livres?"),"_blank","noopener");return}
-    const btn=$("agBtn");btn.disabled=true;btn.textContent="Reservando…";
-    try{
-      const row=await preReservar(sel,nome,tel,"Pelo site"),v=row.valor!=null?row.valor:val;
-      ok={codigo:row.codigo,ate:row.ate,valor:v,txtDatas:txt.charAt(0).toUpperCase()+txt.slice(1),
-        wa:FONE_WA+"?text="+encodeURIComponent(base(v).replace("Vim pelo site do Sítio Pascoal.","Fiz uma pré-reserva no site do Sítio Pascoal.")+"\n• Código: "+row.codigo+"\n\nPode me mandar a chave Pix?")};
-      await carregar();
-    }catch(x){
-      btn.disabled=false;btn.textContent="Pré-reservar estas datas";
-      err.textContent=x.negocio?x.message:"Não consegui reservar agora. Tenta de novo ou chama no WhatsApp.";err.hidden=false;
-      if(x.negocio&&/reservad|pacote/.test(x.message)){sel=null;carregar(true)}
-    }
-  };
+  if(vicPode())$("agVic").onclick=()=>VIC.agendar({...sel,nome:pk&&pk.nome,v:val},true);
 }
+// toda reserva passa pela Vic; sem ela (navegador antigo) ou sem agenda, sobra o WhatsApp
+function vicPode(){return pronta()&&!!(window.VIC&&VIC.agendar)}
+function verValor(s){if(vicPode())VIC.agendar({...s,v:valor(s)});else escolher(s.a,s.b)}
 function clicar(k){
   const d=parse(k);if(estado(d)!=="livre")return;ok=null;
   // dia de pacote fechado: seleciona o pacote inteiro
@@ -233,7 +213,7 @@ function clicar(k){
   if((b-a)/864e5>14){pend=d;sel=null;render();$("agTip").textContent="Máximo de 15 dias. Escolha de novo.";return}
   sel={a,b};pend=null;render();irCaixa();
 }
-function irCaixa(){setTimeout(()=>{if(matchMedia("(min-width:901px)").matches){const n=$("agNome");if(n)n.focus()}else $("agBox").scrollIntoView({behavior:"smooth",block:"start"})},60)}
+function irCaixa(){setTimeout(()=>{if(matchMedia("(min-width:901px)").matches){const n=$("agVic");if(n)n.focus({preventScroll:true})}else $("agBox").scrollIntoView({behavior:"smooth",block:"start"})},60)}
 $("agMonths").addEventListener("click",e=>{const b=e.target.closest("button.d");if(b&&!b.disabled)clicar(b.dataset.k)});
 $("agPrev").onclick=()=>{mes=new Date(mes.getFullYear(),mes.getMonth()-1,1);render()};
 $("agNext").onclick=()=>{mes=new Date(mes.getFullYear(),mes.getMonth()+1,1);render()};
@@ -250,12 +230,12 @@ function pronta(){return online&&temPrecos}
 function proximas(){
   const el=$("prox");
   if(!pronta()){el.innerHTML='<p class="vazio">Não consegui carregar as datas agora. Chame no WhatsApp que a gente confirma.</p>';return}
-  const l=PAC.filter(p=>aberto(p)&&livre(p.a,p.b)).map(p=>({a:p.a,b:p.b,t:"Pacote de "+p.nome}));
+  const l=PAC.filter(p=>aberto(p)&&livre(p.a,p.b)).map(p=>({a:p.a,b:p.b,t:"Pacote de "+p.nome,nome:p.nome}));
   const lim=add(new Date(mesMax.getFullYear(),mesMax.getMonth()+1,1),-3);let n=0;
   for(let d=add(hoje,(5-hoje.getDay()+7)%7);d<=lim&&n<4;d=add(d,7)){const s={a:d,b:add(d,2)};if(livre(s.a,s.b)&&!choquePacote(s.a,s.b)){l.push({...s,t:"Sexta a domingo"});n++}}
   l.sort((x,y)=>x.a-y.a);
   el.innerHTML=l.length?"":'<p class="vazio">Sem fim de semana livre por enquanto. Veja os outros dias no calendário.</p>';
-  l.slice(0,4).forEach(s=>{const b=document.createElement("button");b.innerHTML="<span><b>"+porExtenso(s)+"</b><small>"+esc(s.t)+"</small></span><strong>Ver valor</strong>";b.onclick=()=>escolher(s.a,s.b);el.append(b)});
+  l.slice(0,4).forEach(s=>{const b=document.createElement("button");b.innerHTML="<span><b>"+porExtenso(s)+"</b><small>"+esc(s.t)+"</small></span><strong>Ver valor</strong>";b.onclick=()=>verValor(s);el.append(b)});
 }
 function feriados(){
   if(!temPrecos)return;
@@ -264,7 +244,7 @@ function feriados(){
     const li=document.createElement("li"),n=Math.round((p.b-p.a)/864e5);
     li.innerHTML="<span><b>"+esc(p.nome)+"</b><small>"+porExtenso(p)+" · <span class=nq>"+n+(n===1?" noite":" noites")+"</span></small></span>";
     if(online){
-      if(livre(p.a,p.b)){const b=document.createElement("button");b.textContent="Ver valor";b.setAttribute("aria-label","Ver valor do pacote de "+p.nome);b.onclick=()=>escolher(p.a,p.b);li.append(b)}
+      if(livre(p.a,p.b)){const b=document.createElement("button");b.textContent="Ver valor";b.setAttribute("aria-label","Ver valor do pacote de "+p.nome);b.onclick=()=>verValor({a:p.a,b:p.b,nome:p.nome});li.append(b)}
       else{const em=document.createElement("em");em.textContent="Reservado";li.append(em)}
     }
     ul.append(li);

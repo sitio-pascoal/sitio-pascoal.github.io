@@ -71,7 +71,7 @@ nav a:hover,nav a.on{color:var(--fg)}nav a.on{background:var(--p-soft)}
 .prox small{display:block;color:var(--muted);font-size:.88rem}
 .prox strong{white-space:nowrap;color:var(--p);font-weight:600;font-size:.95rem}
 .vazio{color:var(--muted)}
-.link-wa{display:flex;align-items:center;justify-content:center;min-height:44px;margin-top:6px;font-weight:500}
+.links{display:flex;justify-content:center;gap:4px 24px;flex-wrap:wrap;margin-top:6px}.links a{display:flex;align-items:center;min-height:44px;font-weight:500}
 
 section{padding-block:36px}
 .duas>section{padding:0}
@@ -131,9 +131,6 @@ section{padding-block:36px}
 .ag-sum li{display:flex;justify-content:space-between;gap:16px;padding:9px 0;border-top:1px solid var(--line)}
 .ag-sum span{color:var(--muted)}.ag-sum b{white-space:nowrap;font-weight:600}
 .ag-sum .tot b{font:700 1.4rem var(--t)}
-.ag-box label{display:block;font-weight:500;margin:14px 0 5px}
-.ag-box input{width:100%;min-height:48px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);color:var(--fg);font:400 1rem var(--c);padding:10px 14px}
-.ag-box input::placeholder{color:var(--muted);opacity:.8}
 .ag-box .btn{width:100%;margin-top:18px}
 .ag-err{color:var(--erro);margin-top:12px;font-weight:500}
 .ag-link{display:block;margin:6px auto 0;min-height:44px;background:none;border:0;color:var(--muted);text-decoration:underline}

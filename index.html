@@ -21,7 +21,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=Figtree:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="estilo.css?v=5">
+<link rel="stylesheet" href="estilo.css?v=6">
 <link rel="preload" as="image" href="fotos/piscina.jpg">
 </head>
 <body>
@@ -41,7 +41,7 @@
       <a href="#regras">Regras</a>
       <a href="#localizacao">Localização</a>
     </nav>
-    <a class="btn btn-p btn-s" href="#agenda">Reservar</a>
+    <a class="btn btn-p btn-s" href="#agenda" data-vic>Reservar</a>
   </div>
 </header>
 
@@ -80,8 +80,8 @@
         <h2 class="mini">Próximas datas livres</h2>
         <p class="dica">Toque nos dias que você quer e veja o valor na hora.</p>
         <div class="prox" id="prox"><p class="vazio">Carregando as datas…</p></div>
-        <a class="btn btn-p btn-l" href="#agenda">Ver todas as datas</a>
-        <a class="link-wa" href="https://wa.me/5585986812394?text=Ol%C3%A1%21%20Vi%20o%20site%20do%20S%C3%ADtio%20Pascoal%20e%20tenho%20uma%20d%C3%BAvida." target="_blank" rel="noopener">Tirar dúvida no WhatsApp</a>
+        <a class="btn btn-p btn-l" href="#agenda" data-vic>Reservar com a Vic</a>
+        <div class="links"><a href="#agenda">Ver calendário</a><a href="https://wa.me/5585986812394?text=Ol%C3%A1%21%20Vi%20o%20site%20do%20S%C3%ADtio%20Pascoal%20e%20tenho%20uma%20d%C3%BAvida." target="_blank" rel="noopener">WhatsApp</a></div>
       </aside>
     </div>
 
@@ -111,7 +111,7 @@
       <div class="ag-head">
         <div>
           <h2>Escolha a sua data</h2>
-          <p class="intro">Marque os dias e o valor da casa inteira aparece na hora. A pré-reserva segura a data por 24h, até o sinal no Pix.</p>
+          <p class="intro">Marque os dias, veja o valor e reserve com a Vic. A data fica segura por 24h.</p>
         </div>
         <div class="ag-modes" id="agModes" role="group" aria-label="Como escolher">
           <button class="on" data-m="fds">Fim de semana</button>
@@ -143,8 +143,8 @@
       <div>
         <h2>Como reservar</h2>
         <ol class="passos">
-          <li><b>Escolha a data</b> no calendário e veja o valor.</li>
-          <li><b>Faça a pré-reserva</b> com seu nome e WhatsApp. A data fica segura por 24h.</li>
+          <li><b>Diga os dias para a Vic</b>, nossa assistente, ou marque no calendário. O valor aparece na hora.</li>
+          <li><b>Faça a pré-reserva com ela</b>, só com seu nome, WhatsApp e número de pessoas. A data fica segura por 24h.</li>
           <li><b>Pague no Pix e ganhe 5% de desconto.</b> Se pagar tudo de uma vez, <b>ganhe 15%</b>. A chave vai pelo WhatsApp, e o sinal de 30% já confirma a reserva.</li>
           <li><b>Acerte o restante</b> antes da entrada, se pagou só o sinal.</li>
         </ol>
@@ -181,7 +181,7 @@
 <div class="mbar" id="mbar">
   <div><b>Escolha os dias</b><small>e veja o valor</small></div>
   <a class="btn btn-o wa" href="https://wa.me/5585986812394?text=Ol%C3%A1%21%20Vi%20o%20site%20do%20S%C3%ADtio%20Pascoal%20e%20tenho%20uma%20d%C3%BAvida." target="_blank" rel="noopener">WhatsApp</a>
-  <a class="btn btn-p" href="#agenda">Ver datas</a>
+  <a class="btn btn-p" href="#agenda" data-vic>Ver valor</a>
 </div>
 
 <dialog class="lb" id="lb" aria-label="Foto em tela cheia">
@@ -201,7 +201,7 @@
   </div>
 </dialog>
 
-<script src="app.js?v=11"></script>
-<script src="vic.js?v=4"></script>
+<script src="app.js?v=12"></script>
+<script src="vic.js?v=5"></script>
 </body>
 </html>
