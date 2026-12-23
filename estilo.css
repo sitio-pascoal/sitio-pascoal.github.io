@@ -125,12 +125,11 @@ footer .wrap{display:flex;flex-wrap:wrap;align-items:center;justify-content:spac
 .ag-sum{list-style:none;margin:16px 0 0;padding:0}
 .ag-sum li{display:flex;justify-content:space-between;gap:16px;padding:9px 0;border-top:1px solid var(--line)}
 .ag-sum span{color:var(--muted)}.ag-sum b{white-space:nowrap;font-weight:600}
-.ag-sum .tot b{font:700 1.4rem var(--t)}
 /* valor de cada quantidade de dias */
 .ag-op{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
 .ag-op button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 4px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);line-height:1.3}
 .ag-op button:hover{border-color:var(--p)}
-.ag-op b{font-weight:600}.ag-op span{white-space:nowrap;letter-spacing:-.01em;font-size:.8rem;color:var(--muted)}.ag-op strong{font:700 1.1rem var(--t);color:var(--p)}
+.ag-op b{font-weight:600}.ag-op span{white-space:nowrap;letter-spacing:-.01em;font-size:.8rem;color:var(--muted)}
 .ag-op [aria-pressed=true]{border-color:var(--p);background:var(--p-soft);box-shadow:inset 0 0 0 1px var(--p)}
 .vcard .ag-qt{font-size:1.05rem;margin-top:18px}
 .ag-link{display:block;margin:6px auto 0;min-height:44px;background:none;border:0;color:var(--muted);text-decoration:underline}
@@ -212,7 +211,11 @@ footer .wrap{display:flex;flex-wrap:wrap;align-items:center;justify-content:spac
 .vs-q{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:8px var(--lado) 12px;max-height:46%;overflow-y:auto;flex:none}
 .vs-q.c3{grid-template-columns:repeat(3,minmax(0,1fr))}.vs-q.c5{grid-template-columns:repeat(5,minmax(0,1fr))}
 .vs-q:empty{display:none}
-.vs-q>*:has(small){flex-direction:column;gap:2px;padding:10px}.vs-q small{font-weight:500;font-size:.85rem}
+.vs-q>*:has(small){flex-direction:column;gap:2px;padding:10px}.vs-q small{font-weight:500;font-size:.85rem;white-space:pre-line}
+/* quadradinhos de escolha: dia da chave, Pix ou cartão, parcelas */
+.vs-q .quad{min-height:92px;font-size:1.1rem}.vs-q.c3 .quad{min-height:76px;padding:8px 4px}.vs-q.c3 .quad small{font-size:.8rem}
+.vs-q .wide:has(small){min-height:58px}
+.vs-q .go2,.vs-q .go2:hover{background:var(--p);border-color:var(--p);color:var(--p-fg)}
 .vs-q>*{min-height:44px;padding:8px 10px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--fg);font-weight:600;font-size:.95rem;line-height:1.25;text-align:center;text-decoration:none;display:flex;align-items:center;justify-content:center}
 .vs-q>*:hover{border-color:var(--p);background:var(--p-soft)}
 .vs-q .wide,.vs-q .go,.vs-q .back{grid-column:1/-1}

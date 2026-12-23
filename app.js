@@ -102,9 +102,10 @@ function valor(s){
 function noPix(v){return Math.round(v*.95)}
 function sinal(v){return Math.round(noPix(v)*.3)}
 function avista(v){return Math.round(v*.85)}
-// No cartão de crédito: valor cheio, em até 3 vezes sem juros (escolha do dono, 23/12/2026).
-const VEZES=3,brlc=v=>"R$ "+v.toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2});
-function parcela(v,n){return brlc(v/n)}
+// No cartão de crédito: valor cheio, sem juros até 3x e com juros de 4x a 9x (escolha do dono, 23/12/2026).
+// JUROS: acréscimo total de cada parcelamento, em %. Ex.: {4:8,5:9.5}. Sem a taxa, a Vic diz só "com juros" e o valor é confirmado no WhatsApp.
+const VEZES=3,MAXV=9,JUROS={},brlc=v=>"R$ "+v.toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2});
+function parcela(v,n){return n<=VEZES?brlc(v/n):JUROS[n]?brlc(v*(1+JUROS[n]/100)/n):""}
 function choquePacote(a,b){return PAC.find(p=>p.a<=b&&p.b>=a&&!(+p.a===+a&&+p.b===+b))}
 async function carregar(precos){
   if(temCal)$("agLoad").hidden=false;
@@ -151,12 +152,12 @@ function render(){
 }
 function txtPeriodo(s){const dias=Math.round((s.b-s.a)/864e5)+1;return dias>1?dias+" dias · "+(dias-1)+(dias===2?" noite":" noites"):"1 dia, sem pernoite"}
 const titulo=a=>'<h3>'+SEML[a.getDay()].replace(/^./,c=>c.toUpperCase())+" "+br(a)+': quantos dias?</h3>';
-// quanto fica para cada quantidade de dias a partir da entrada, até onde a agenda está livre
+// as quantidades de dias a partir da entrada, até onde a agenda está livre; o valor só aparece no fim da conversa (pedido do dono, 23/12/2026)
 function opcoes(a){
   if(pacoteDe(a))return"";let h="",n=2;
   for(;n<=7;n++){
     const b=add(a,n-1);if(b>fimAgenda||!livre(a,b)||choquePacote(a,b))break;
-    h+='<button type="button" data-fim="'+ymd(b)+'" aria-pressed="'+!!(sel&&+sel.b===+b)+'"><b>'+n+' dias</b><span>até '+SEMC[b.getDay()]+" "+br(b)+'</span><strong>'+brl(valor({a,b})).replace(" ","&nbsp;")+"</strong></button>";
+    h+='<button type="button" data-fim="'+ymd(b)+'" aria-pressed="'+!!(sel&&+sel.b===+b)+'"><b>'+n+' dias</b><span>até '+SEMC[b.getDay()]+" "+br(b)+"</span></button>";
   }
   return h&&'<div class="ag-op">'+h+'</div><p class="hint">'+(n>7?"Para ficar mais tempo, toque no dia da saída no calendário.":"O dia seguinte já está reservado ou é de pacote de feriado.")+"</p>";
 }
@@ -164,15 +165,14 @@ function caixa(){
   const box=$("agBox");
   if(!sel){
     const o=pend?opcoes(pend):"";
-    box.innerHTML=pend?titulo(pend)+(o||'<p class="hint">O dia seguinte não está livre. Para ficar só esse dia, toque nele de novo.</p>'):'<p class="hint">Toque no dia da entrada. O valor de cada quantidade de dias aparece aqui.</p>';
+    box.innerHTML=pend?titulo(pend)+(o||'<p class="hint">O dia seguinte não está livre. Para ficar só esse dia, toque nele de novo.</p>'):'<p class="hint">Toque no dia da entrada e depois no dia da saída.</p>';
     return;
   }
-  const pk=pacoteExato(sel),val=valor(sel);
+  const pk=pacoteExato(sel);
   const txt=SEML[sel.a.getDay()]+" "+br(sel.a)+" a "+SEML[sel.b.getDay()]+" "+br(sel.b);
   const o=pk?"":opcoes(sel.a);
   box.innerHTML=(o&&titulo(sel.a)+o)+'<h3'+(o?' class="ag-qt"':'')+'>'+(pk?"Pacote de "+esc(pk.nome):txt.charAt(0).toUpperCase()+txt.slice(1))+'</h3>'+
-    '<ul class="ag-sum"><li><span>'+(pk?txt:"Período")+'</span><b>'+txtPeriodo(sel)+'</b></li>'+
-    '<li class="tot"><span>Casa inteira</span><b>'+brl(val)+'</b></li><li><span>No Pix, com 5% de desconto</span><b>'+brl(noPix(val))+'</b></li><li><span>Sinal para confirmar (30%)</span><b>'+brl(sinal(val))+'</b></li><li><span>Tudo de uma vez no Pix, com 15% de desconto</span><b>'+brl(avista(val))+'</b></li><li><span>No cartão, sem juros</span><b>até '+VEZES+'x de '+parcela(val,VEZES)+'</b></li></ul>'+
+    '<ul class="ag-sum"><li><span>'+(pk?txt:"Período")+'</span><b>'+txtPeriodo(sel)+'</b></li></ul>'+
     '<button type="button" class="ag-link" id="agLimpa">Limpar escolha</button>';
   $("agLimpa").onclick=()=>{sel=null;pend=null;mudou()};
 }
@@ -180,7 +180,7 @@ function caixa(){
 function mudou(){render();if(window.VIC)VIC.marcou(marcada())}
 function marcada(){if(!sel)return null;const pk=pacoteExato(sel);return{...sel,nome:pk&&pk.nome,v:valor(sel)}}
 // a data tocada vai junto no endereço da página da Vic
-function verValor(s){location.href="vic.html?entrada="+ymd(s.a)+"&saida="+ymd(s.b)}
+function reservarData(s){location.href="vic.html?entrada="+ymd(s.a)+"&saida="+ymd(s.b)}
 function clicar(k){
   const d=parse(k);if(estado(d)!=="livre")return;
   const nao=(t,p)=>{pend=p||null;sel=null;mudou();$("agTip").textContent=t};
@@ -205,7 +205,7 @@ $("agBox").addEventListener("click",e=>{const b=e.target.closest("[data-fim]");i
 $("agPrev").onclick=()=>{mes=new Date(mes.getFullYear(),mes.getMonth()-1,1);render()};
 $("agNext").onclick=()=>{mes=new Date(mes.getFullYear(),mes.getMonth()+1,1);render()};
 }
-// ----- datas livres da página: o valor quem diz é a Vic -----
+// ----- datas livres da página: quem reserva é a Vic -----
 const MESL=["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
 function porExtenso(s){const m=d=>" de "+MESL[d.getMonth()];return s.a.getDate()+(s.a.getMonth()===s.b.getMonth()?"":m(s.a))+" a "+s.b.getDate()+m(s.b)}
 function aberto(p){return p.a>=hoje&&p.a<new Date(mesMax.getFullYear(),mesMax.getMonth()+1,1)}
@@ -223,8 +223,8 @@ function proximas(){
   l.slice(0,mostrar).forEach(s=>{
     const b=document.createElement("button"),m1=MESL[s.a.getMonth()],m2=MESL[s.b.getMonth()],ano=s.b.getFullYear()!==hoje.getFullYear()?" "+s.b.getFullYear():"";
     b.className="folha"+(s.nome?" fer":"");
-    b.innerHTML='<span class="mes">'+(m1===m2?m1:m1.slice(0,3)+" e "+m2.slice(0,3))+ano+'</span><span class="dias">'+s.a.getDate()+"<i> a </i>"+s.b.getDate()+"</span><small>"+esc(s.nome||s.t)+"</small><strong>Ver valor</strong>";
-    b.onclick=()=>verValor(s);el.append(b);
+    b.innerHTML='<span class="mes">'+(m1===m2?m1:m1.slice(0,3)+" e "+m2.slice(0,3))+ano+'</span><span class="dias">'+s.a.getDate()+"<i> a </i>"+s.b.getDate()+"</span><small>"+esc(s.nome||s.t)+"</small><strong>Reservar</strong>";
+    b.onclick=()=>reservarData(s);el.append(b);
   });
   $("maisDatas").hidden=l.length<=mostrar;
 }
@@ -232,7 +232,7 @@ if(temLista)$("maisDatas").onclick=()=>{const n=mostrar;mostrar+=8;proximas();co
 
 // o que a Vic (vic.js) usa da agenda
 const comValor=s=>({...s,v:valor(s)});
-window.AGENDA={hoje,fim:fimAgenda,brl,noPix,sinal,avista,parcela,VEZES,valor,livre,porExtenso,pronta,mais:add,
+window.AGENDA={hoje,fim:fimAgenda,brl,noPix,sinal,avista,parcela,VEZES,MAXV,valor,livre,porExtenso,pronta,mais:add,
   mesNome:d=>MESL[d.getMonth()],umDia:d=>d.getDate()+" de "+MESL[d.getMonth()],
   ver:(a,b)=>a>=hoje&&b<=fimAgenda&&livre(a,b)&&!choquePacote(a,b)?comValor({a,b}):null,
   semana:d=>fs(d)?fimDeSemana(d):null,
